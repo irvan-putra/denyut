@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Self-update (owner-approved 2026-11-29, review choice B): the updater
-         hands the downloaded APK to the system installer, which shows its
-         own confirmation; nothing installs silently. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -34,10 +30,5 @@
             android:name=".BotService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
-        <receiver android:name=".InstallStatusReceiver" android:exported="false">
-        <intent-filter>
-            <action android:name="com.vanipy.denyut.INSTALL_STATUS" />
-        </intent-filter>
-    </receiver>
     </application>
 </manifest>
