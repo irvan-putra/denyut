@@ -62,6 +62,14 @@ need a configured model backend.
   tiers; verify current terms at setup time. Set base_url/model in
   behavior.json and the key in DENYUT_API_KEY.
 
+## Roadmap
+
+Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a source-available project, not a dependency). Nothing here is built yet. Any implementation is written from scratch: It's license bars including its code in a product, so only the ideas are reused.
+
+- **Late taps reopen the same conversation.** A tap on a page or reminder hours later should land in the original DeltaChat conversation with its context, even if the bot was idle or restarted.
+- **A page as the assistant's richer face.** For lists, forms and choices that chat handles badly, the bot could send a small page (for example a Daya recipe) and take its actions back as messages.
+- Both must keep the existing rules: accepted contacts only, explicit yes/no for consequential actions, no new account or cost without his approval.
+
 ## Security notes
 
 - No secrets in the repo; the model API key is an environment variable.
