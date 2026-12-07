@@ -68,6 +68,7 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
 
 - **Late taps reopen the same conversation.** A tap on a page or reminder hours later should land in the original DeltaChat conversation with its context, even if the bot was idle or restarted.
 - **A page as the assistant's richer face.** For lists, forms and choices that chat handles badly, the bot could send a small page (for example a Daya recipe) and take its actions back as messages.
+- **A way to make money (idea).** Affiliate commission when the assistant suggests a product and the user buys through its link. Channel3 sells this as an API, and there are free-to-join alternatives (Shopee Affiliate and Involve Asia look likelier for Indonesia). See [Shopping APIs that pay commission](https://vanipy.com/kaji/channel3-and-alternatives/). Not tested. It would need to be optional, clearly labelled as paid, and fit a local model with no cloud fallback.
 - Both must keep the existing rules: accepted contacts only, explicit yes/no for consequential actions, no new account or cost without his approval.
 
 ## Security notes
