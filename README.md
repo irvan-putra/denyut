@@ -64,12 +64,13 @@ need a configured model backend.
 
 ## Roadmap
 
-Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a source-available project, not a dependency). Nothing here is built yet. Any implementation is written from scratch: It's license bars including its code in a product, so only the ideas are reused.
+Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a source-available project, not a dependency), plus later additions with their own sources. Nothing here is built yet. Any implementation is written from scratch: It's license bars including its code in a product, so only the ideas are reused.
 
 - **Late taps reopen the same conversation.** A tap on a page or reminder hours later should land in the original DeltaChat conversation with its context, even if the bot was idle or restarted.
 - **A page as the assistant's richer face.** For lists, forms and choices that chat handles badly, the bot could send a small page (for example a Daya recipe) and take its actions back as messages.
 - **A way to make money (idea).** Affiliate commission when the assistant suggests a product and the user buys through its link. Channel3 sells this as an API, and there are free-to-join alternatives (Shopee Affiliate and Involve Asia look likelier for Indonesia). See [Shopping APIs that pay commission](https://vanipy.com/kaji/channel3-and-alternatives/). Not tested. It would need to be optional, clearly labelled as paid, and fit a local model with no cloud fallback.
-- Both must keep the existing rules: accepted contacts only, explicit yes/no for consequential actions, no new account or cost without his approval.
+- **Determinism over agent judgment for the repo itself (idea).** From Lauren Tan's "All Code Is Slop (Except Mine)" list ([post](https://x.com/poteto/status/2130046873268334977), [Kaji note](https://vanipy.com/kaji/software-factory/)): adopt the deterministic checks one at a time (type checks, lint, golden and property-based tests, CI gates, reproducible builds) so agent-built changes are governed by code the repo owns, and keep agent judgment, plus evals, for what the tools cannot decide. Nothing built.
+- All of these keep the existing rules: accepted contacts only, explicit yes/no for consequential actions, no new account or cost without his approval.
 
 ## Security notes
 
