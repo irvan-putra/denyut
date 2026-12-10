@@ -12,8 +12,8 @@
 # is only printed after get_all_account_ids returns) - plus a live
 # rpc-server process on the device.
 
-ls -l apk/
-adb install -r -g apk/app-debug.apk || echo "install command failed"
+ls -l apk/ || true
+adb install -r -g apk/app-debug.apk || { echo "SMOKE FAIL: install failed"; exit 1; }
 adb logcat -c
 
 # The autostart_bot extra (honored by debug builds only) makes
