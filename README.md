@@ -32,6 +32,10 @@ The signed Android test APK is published as a direct [GitHub release asset](http
 - `denyut/deltachat_bot.py` — DeltaChat adapter (only DeltaChat-specific
   file)
 
+## Related projects
+
+- [Cabang](https://github.com/irvan-putra/cabang): a DeltaChat client that shows replies as indented, collapsible threads. A separate prototype under GPL-3.0-only; Denyut does not depend on it.
+
 ## Run the tests (no network, no account, no model needed)
 
     pip install pytest
