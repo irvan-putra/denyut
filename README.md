@@ -4,11 +4,11 @@ An independent, open-source personal assistant you can inspect and change.
 Every behavior lives in plain files: `behavior.json` for persona/model/skills,
 `denyut/skills/` for what it can do. No hidden prompts.
 
-The roadmap is the [Roadmap](#roadmap): one line per item, each pointing at its issue.
-
 First channel: a **DeltaChat bot** (its own chatmail account, reachable only
 via its invite QR code). The core is transport-agnostic, so an Android app
 or another channel can drive the same `Assistant` class later.
+
+The roadmap is the [Roadmap](#roadmap): one line per item, each pointing at its issue.
 
 ## Android app
 
