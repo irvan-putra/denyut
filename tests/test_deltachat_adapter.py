@@ -26,6 +26,7 @@ def load_adapter():
             def deco(fn):
                 self._handlers.append(fn)
                 return fn
+
             return deco
 
         def on_start(self, fn):

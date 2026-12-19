@@ -27,8 +27,10 @@ VENDOR_BEHAVIOR = os.path.join(VENDOR, "behavior.json")
 # Files that must be identical in the root core and the copy the app runs.
 SHARED = [
     (os.path.join("denyut", "core.py"), os.path.join(VENDOR_PKG, "core.py")),
-    (os.path.join("denyut", "skills", "memory.py"),
-     os.path.join(VENDOR_PKG, "skills", "memory.py")),
+    (
+        os.path.join("denyut", "skills", "memory.py"),
+        os.path.join(VENDOR_PKG, "skills", "memory.py"),
+    ),
     (os.path.join("behavior.json"), VENDOR_BEHAVIOR),
 ]
 
@@ -72,7 +74,8 @@ def test_vendored_core_files_match_the_root_copies():
         assert open(root_path, "rb").read() == open(vendor_path, "rb").read(), (
             root_rel + " and the app's copy have drifted apart; the app runs the "
             "copy under android/app/src/main/python/, so a skill added to the root "
-            "core is not in the APK until the copy has it too")
+            "core is not in the APK until the copy has it too"
+        )
 
 
 def test_vendored_behavior_enables_the_memory_skill():

@@ -20,10 +20,12 @@ sys.path.insert(0, REPO_ROOT)
 sys.path.insert(0, os.path.join(REPO_ROOT, "tools"))
 
 import ci_chat_scenario as sc  # noqa: E402
+
 from denyut.core import Assistant  # noqa: E402
 
-BEHAVIOR = os.path.join(REPO_ROOT, "android", "app", "src", "main", "python",
-                        "behavior.json")
+BEHAVIOR = os.path.join(
+    REPO_ROOT, "android", "app", "src", "main", "python", "behavior.json"
+)
 POLL = 30  # the adapter's REMINDER_POLL_SECONDS
 
 
@@ -32,8 +34,14 @@ class Harness:
     and the reminder timer ticks every POLL seconds of fake time while
     the scenario is waiting."""
 
-    def __init__(self, store_dir, fire_early=False, never_fire=False,
-                 pre_notes=0, slow_ack_jump=0):
+    def __init__(
+        self,
+        store_dir,
+        fire_early=False,
+        never_fire=False,
+        pre_notes=0,
+        slow_ack_jump=0,
+    ):
         self.now = 1_000_000.0
         self.a = Assistant(behavior_path=BEHAVIOR, store_dir=str(store_dir))
         self.queue = []
@@ -43,7 +51,7 @@ class Harness:
         self.never_fire = never_fire
         self.log = []
         for i in range(pre_notes):
-            self.a.handle("/note older note %d" % i, sender="42", now=self.now)
+            self.a.handle(f"/note older note {i}", sender="42", now=self.now)
 
     def clock(self):
         return self.now
@@ -55,7 +63,9 @@ class Harness:
             self.now += self.slow_ack_jump
             self.tick()
         self.queue.append(self.a.handle(text, sender="42", now=self.now))
-        if self.fire_early and text == "/reminders":  # fires right after the pending check
+        if (
+            self.fire_early and text == "/reminders"
+        ):  # fires right after the pending check
             for _s, t in self.a.due_reminders(now=self.now + 10_000):
                 self.queue.append("Reminder: " + t)
 
@@ -79,8 +89,9 @@ class Harness:
             self.tick()
 
     def run(self):
-        return sc.run(self.send, self.wait, sc.new_marker(), self.clock,
-                      self.log.append)
+        return sc.run(
+            self.send, self.wait, sc.new_marker(), self.clock, self.log.append
+        )
 
 
 def test_scenario_passes_against_real_assistant(tmp_path):
@@ -96,8 +107,8 @@ def test_note_number_is_read_not_assumed(tmp_path):
     assert ok, (step, h.log)
     assert any(s == "/done 4" for s in h.sent), h.sent
     assert "older note 0" in "\n".join(
-        h.a.handle("/notes", sender="42", now=h.now).splitlines()), \
-        "scenario must only archive its own marker"
+        h.a.handle("/notes", sender="42", now=h.now).splitlines()
+    ), "scenario must only archive its own marker"
 
 
 def test_fails_when_reminder_never_fires(tmp_path):

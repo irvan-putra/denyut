@@ -5,6 +5,7 @@ It launches MainActivity normally. It never starts the bot/self-test, configures
 an account, opens a content provider, or loads/runs a model. PNGs are emitted as
 marked chunks in the Actions log (no artifact upload/storage).
 """
+
 from __future__ import annotations
 
 import base64
@@ -24,8 +25,13 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 
 def adb(*args: str) -> str:
-    p = subprocess.run(["adb", *args], check=True, stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT, text=True)
+    p = subprocess.run(
+        ["adb", *args],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
     return p.stdout.strip()
 
 
@@ -85,9 +91,9 @@ def wait_for(predicate, description: str, timeout: float = 30.0) -> ET.Element:
     raise AssertionError(f"Timed out waiting for {description}: {last_error}")
 
 
-
-def wait_for_main_scroll_container(description: str, anchor: str,
-                                   absent_dialog_labels: tuple[str, ...]) -> ET.Element:
+def wait_for_main_scroll_container(
+    description: str, anchor: str, absent_dialog_labels: tuple[str, ...]
+) -> ET.Element:
     """Wait for dialog dismissal without assuming the retained list is at its top."""
     global CURRENT_LABEL
     CURRENT_LABEL = anchor
@@ -100,8 +106,11 @@ def wait_for_main_scroll_container(description: str, anchor: str,
             last_error = f"{type(error).__name__}: {error}"
             time.sleep(0.5)
             continue
-        scrollables = [node for node in root.iter("node")
-                       if node.attrib.get("scrollable") == "true"]
+        scrollables = [
+            node
+            for node in root.iter("node")
+            if node.attrib.get("scrollable") == "true"
+        ]
         anchor_visible = bool(nodes(root, anchor))
         dialog_gone = all(not nodes(root, label) for label in absent_dialog_labels)
         # Modal screens can themselves be scrollable. Require the underlying app's
@@ -114,6 +123,7 @@ def wait_for_main_scroll_container(description: str, anchor: str,
         reason += f"; last hierarchy error: {last_error}"
     emit_diagnostics(reason, anchor)
     raise AssertionError(reason)
+
 
 def nodes(root: ET.Element, text: str) -> list[ET.Element]:
     return [n for n in root.iter("node") if n.attrib.get("text", "").strip() == text]
@@ -128,14 +138,18 @@ def assert_text(root: ET.Element, text: str) -> ET.Element:
 
 
 def contains(root: ET.Element, fragment: str) -> bool:
-    return any(fragment in node.attrib.get("text", "")
-               or fragment in node.attrib.get("content-desc", "")
-               for node in root.iter("node"))
+    return any(
+        fragment in node.attrib.get("text", "")
+        or fragment in node.attrib.get("content-desc", "")
+        for node in root.iter("node")
+    )
 
 
 def assert_contains(root: ET.Element, fragment: str) -> ET.Element:
     for node in root.iter("node"):
-        if fragment in node.attrib.get("text", "") or fragment in node.attrib.get("content-desc", ""):
+        if fragment in node.attrib.get("text", "") or fragment in node.attrib.get(
+            "content-desc", ""
+        ):
             return node
     emit_diagnostics(f"fragment not found: {fragment}")
     raise AssertionError(f"Expected visible text fragment not found: {fragment}")
@@ -160,8 +174,9 @@ def tap_target_has_minimum_height(node: ET.Element) -> bool:
 
 
 def parse_bounds(node: ET.Element) -> tuple[int, int, int, int]:
-    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",
-                         node.attrib.get("bounds", ""))
+    match = re.fullmatch(
+        r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", "")
+    )
     if not match:
         raise AssertionError(f"Invalid bounds for {node.attrib.get('text', '')!r}")
     left, top, right, bottom = map(int, match.groups())
@@ -171,10 +186,13 @@ def parse_bounds(node: ET.Element) -> tuple[int, int, int, int]:
 
 
 def scroll_viewport(root: ET.Element) -> tuple[int, int, int, int]:
-    scrollables = [node for node in root.iter("node")
-                   if node.attrib.get("scrollable") == "true"]
+    scrollables = [
+        node for node in root.iter("node") if node.attrib.get("scrollable") == "true"
+    ]
     if len(scrollables) != 1:
-        raise AssertionError(f"Expected one scrollable container, found {len(scrollables)}")
+        raise AssertionError(
+            f"Expected one scrollable container, found {len(scrollables)}"
+        )
     return parse_bounds(scrollables[0])
 
 
@@ -183,8 +201,12 @@ def fully_in_scroll_viewport(root: ET.Element, node: ET.Element) -> bool:
     view_left, view_top, view_right, view_bottom = scroll_viewport(root)
     # Android bounds are half-open: equality at the viewport edge is fully contained.
     # A clipped sliver is separately rejected by the minimum 48dp tap-target height.
-    return (left >= view_left and right <= view_right
-            and top >= view_top and bottom <= view_bottom)
+    return (
+        left >= view_left
+        and right <= view_right
+        and top >= view_top
+        and bottom <= view_bottom
+    )
 
 
 def tap_node(node: ET.Element, root: ET.Element) -> None:
@@ -193,18 +215,32 @@ def tap_node(node: ET.Element, root: ET.Element) -> None:
     if not screen_nodes:
         raise AssertionError("No root view in current UI hierarchy")
     screen_left, screen_top, screen_right, screen_bottom = parse_bounds(screen_nodes[0])
-    if (left < screen_left or top < screen_top
-            or right > screen_right or bottom > screen_bottom):
-        raise AssertionError(f"Refusing to tap clipped/off-screen control {node.attrib.get('text', '')!r}")
-    for scrollable in (n for n in root.iter("node")
-                       if n.attrib.get("scrollable") == "true"):
+    if (
+        left < screen_left
+        or top < screen_top
+        or right > screen_right
+        or bottom > screen_bottom
+    ):
+        raise AssertionError(
+            f"Refusing to tap clipped/off-screen control {node.attrib.get('text', '')!r}"
+        )
+    for scrollable in (
+        n for n in root.iter("node") if n.attrib.get("scrollable") == "true"
+    ):
         if any(desc is node for desc in scrollable.iter("node")):
             if not fully_in_scroll_viewport(root, node):
-                raise AssertionError(f"Refusing to tap clipped scroll control {node.attrib.get('text', '')!r}")
+                raise AssertionError(
+                    f"Refusing to tap clipped scroll control {node.attrib.get('text', '')!r}"
+                )
             break
     if not tap_target_has_minimum_height(node):
-        emit_diagnostics(f"tap target is shorter than {TAP_TARGET_MIN_DP}dp", node.attrib.get("text", ""))
-        raise AssertionError(f"Refusing to tap undersized target {node.attrib.get('text', '')!r}")
+        emit_diagnostics(
+            f"tap target is shorter than {TAP_TARGET_MIN_DP}dp",
+            node.attrib.get("text", ""),
+        )
+        raise AssertionError(
+            f"Refusing to tap undersized target {node.attrib.get('text', '')!r}"
+        )
     adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
     time.sleep(0.8)
 
@@ -212,14 +248,20 @@ def tap_node(node: ET.Element, root: ET.Element) -> None:
 def screenshot(name: str) -> None:
     path = OUT / f"{name}.png"
     with path.open("wb") as f:
-        subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True,
-                       stdout=f, stderr=subprocess.PIPE)
+        subprocess.run(
+            ["adb", "exec-out", "screencap", "-p"],
+            check=True,
+            stdout=f,
+            stderr=subprocess.PIPE,
+        )
     data = path.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     encoded = base64.b64encode(data).decode("ascii")
     width = 6000
-    chunks = [encoded[i:i + width] for i in range(0, len(encoded), width)]
-    print(f"SCREENSHOT_BEGIN {path.name} {len(data)} {digest} {len(chunks)}", flush=True)
+    chunks = [encoded[i : i + width] for i in range(0, len(encoded), width)]
+    print(
+        f"SCREENSHOT_BEGIN {path.name} {len(data)} {digest} {len(chunks)}", flush=True
+    )
     for index, chunk in enumerate(chunks, 1):
         print(f"SCREENSHOT_CHUNK {path.name} {index}/{len(chunks)} {chunk}", flush=True)
     print(f"SCREENSHOT_END {path.name}", flush=True)
@@ -247,16 +289,22 @@ def swipe_scroll_container(root: ET.Element, direction: str = "down") -> None:
     adb("shell", "input", "swipe", str(x), str(start_y), str(x), str(end_y), "350")
 
 
-def matching_nodes(root: ET.Element, label: str, contains_fragment: bool) -> list[ET.Element]:
+def matching_nodes(
+    root: ET.Element, label: str, contains_fragment: bool
+) -> list[ET.Element]:
     if contains_fragment:
-        return [node for node in root.iter("node")
-                if label in node.attrib.get("text", "")
-                or label in node.attrib.get("content-desc", "")]
+        return [
+            node
+            for node in root.iter("node")
+            if label in node.attrib.get("text", "")
+            or label in node.attrib.get("content-desc", "")
+        ]
     return nodes(root, label)
 
 
-def scroll_until(label: str, *, require_fully_visible: bool = False,
-                 contains_fragment: bool = False) -> ET.Element:
+def scroll_until(
+    label: str, *, require_fully_visible: bool = False, contains_fragment: bool = False
+) -> ET.Element:
     """Find one control with bounded polling/scrolling; return its fresh hierarchy."""
     global SWIPES, CURRENT_LABEL
     CURRENT_LABEL = label
@@ -272,9 +320,13 @@ def scroll_until(label: str, *, require_fully_visible: bool = False,
             time.sleep(0.5)
             continue
         found = matching_nodes(root, label, contains_fragment)
-        if found and (not require_fully_visible
-                      or (fully_in_scroll_viewport(root, found[0])
-                          and tap_target_has_minimum_height(found[0]))):
+        if found and (
+            not require_fully_visible
+            or (
+                fully_in_scroll_viewport(root, found[0])
+                and tap_target_has_minimum_height(found[0])
+            )
+        ):
             return root
         signature = LAST_XML
         if signature == previous_missing_xml:
@@ -340,7 +392,10 @@ def reset_scroll_to_top() -> ET.Element:
         try:
             swipe_scroll_container(root, "up")
         except AssertionError as error:
-            emit_diagnostics(f"cannot reset scroll position: {error}", "Status: stopped at scroll origin")
+            emit_diagnostics(
+                f"cannot reset scroll position: {error}",
+                "Status: stopped at scroll origin",
+            )
             raise
         SWIPES += 1
         time.sleep(0.5)
@@ -372,18 +427,23 @@ def inspect_disabled_controls(font_tag: str) -> None:
     """Check every control from a fresh viewport; never require co-visibility."""
     set_phase(f"{font_tag}-font disabled controls")
     reset_scroll_to_top()
-    heading_root = scroll_until("Optional local Gemma (experimental)",
-                                contains_fragment=True)
+    heading_root = scroll_until(
+        "Optional local Gemma (experimental)", contains_fragment=True
+    )
     assert_contains(heading_root, "Optional local Gemma (experimental)")
     # "Revoke model owner access" has no disabled state to assert, but it is
     # still sought so every local-model control gets an exposed-bounds
     # reachability check at each font scale.
-    labels = ("Select existing verified owner contact", "Revoke model owner access",
-              "Choose downloaded model file", "Load local model",
-              "Unload local model", "Cancel file import")
+    labels = (
+        "Select existing verified owner contact",
+        "Revoke model owner access",
+        "Choose downloaded model file",
+        "Load local model",
+        "Unload local model",
+        "Cancel file import",
+    )
     last_capture_xml: str | None = None
     for label in labels:
-        CURRENT_LABEL = label
         root = scroll_until(label, require_fully_visible=True)
         assert_text(root, label)
         if label in ("Load local model", "Unload local model"):
@@ -393,8 +453,11 @@ def inspect_disabled_controls(font_tag: str) -> None:
                 # capture, so this capture may show the same viewport. Say so
                 # in the log so a repeated-looking PNG is not misread as
                 # independent evidence or a stalled scroll.
-                print(f"NOTE: accessibility hierarchy unchanged; {label!r} "
-                      "capture may show the same viewport", flush=True)
+                print(
+                    f"NOTE: accessibility hierarchy unchanged; {label!r} "
+                    "capture may show the same viewport",
+                    flush=True,
+                )
             last_capture_xml = LAST_XML
             screenshot(f"{label.lower().replace(' ', '-')}-disabled-{font_tag}-font")
 
@@ -404,8 +467,10 @@ def main() -> None:
     set_phase("startup")
     devices = adb("devices", "-l")
     print(devices, flush=True)
-    if not any(line.startswith("emulator-") and "device" in line
-               for line in devices.splitlines()[1:]):
+    if not any(
+        line.startswith("emulator-") and "device" in line
+        for line in devices.splitlines()[1:]
+    ):
         raise RuntimeError("Expected one running emulator")
     TAP_TARGET_MIN_PX = minimum_tap_target_pixels(adb("shell", "wm", "density"))
 
@@ -422,9 +487,11 @@ def main() -> None:
     # is a pixel-review question: the harness separately checks each control's
     # exposed bounds and reachability, but an exposed >=48dp region can still
     # be the clipped portion of a taller control.
-    print("NOTE: this scroll-origin frame can clip lower content; per-control "
-          "exposed bounds/reachability are checked separately, pixels still need review",
-          flush=True)
+    print(
+        "NOTE: this scroll-origin frame can clip lower content; per-control "
+        "exposed bounds/reachability are checked separately, pixels still need review",
+        flush=True,
+    )
 
     # Inspect the disabled-model heading and each control in its own fresh viewport.
     inspect_disabled_controls("normal")
@@ -433,26 +500,36 @@ def main() -> None:
     set_phase("normal-font owner picker")
     reset_scroll_to_top()
     tap_visible("Select existing verified owner contact")
-    root = wait_for(lambda r: bool(nodes(r, "No eligible owner contact")),
-                    "empty owner picker dialog")
+    root = wait_for(
+        lambda r: bool(nodes(r, "No eligible owner contact")),
+        "empty owner picker dialog",
+    )
     assert_contains(root, "This picker never creates accounts or pairs contacts.")
     screenshot("owner-picker-empty")
     tap_node(assert_text(root, "OK"), root)
-    wait_for_main_scroll_container("owner picker", "Select existing verified owner contact",
-                                   ("No eligible owner contact", "OK"))
+    wait_for_main_scroll_container(
+        "owner picker",
+        "Select existing verified owner contact",
+        ("No eligible owner contact", "OK"),
+    )
     reset_scroll_to_top()
 
     # Inspect the warning, then cancel. Never press Choose file or open the system picker.
     set_phase("normal-font import warning")
     reset_scroll_to_top()
     tap_visible("Choose downloaded model file")
-    root = wait_for(lambda r: bool(nodes(r, "Import 2.59 GB model file?")),
-                    "file import warning dialog")
+    root = wait_for(
+        lambda r: bool(nodes(r, "Import 2.59 GB model file?")),
+        "file import warning dialog",
+    )
     assert_contains(root, "This app will not download it.")
     screenshot("import-confirmation")
     tap_node(assert_text(root, "Cancel"), root)
-    wait_for_main_scroll_container("import warning", "Choose downloaded model file",
-                                   ("Import 2.59 GB model file?", "Cancel"))
+    wait_for_main_scroll_container(
+        "import warning",
+        "Choose downloaded model file",
+        ("Import 2.59 GB model file?", "Cancel"),
+    )
     reset_scroll_to_top()
 
     # The full versioned LiteRT license and generated third-party notice text is
@@ -460,14 +537,21 @@ def main() -> None:
     set_phase("normal-font bundled notices")
     reset_scroll_to_top()
     tap_visible("Third-party licenses and notices")
-    root = wait_for(lambda r: bool(nodes(r, "Third-party licenses and notices"))
-                    and contains(r, "LiteRT-LM Android API 0.19.1"),
-                    "bundled LiteRT license text")
+    root = wait_for(
+        lambda r: (
+            bool(nodes(r, "Third-party licenses and notices"))
+            and contains(r, "LiteRT-LM Android API 0.19.1")
+        ),
+        "bundled LiteRT license text",
+    )
     assert_contains(root, "Apache License")
     screenshot("third-party-notices")
     tap_node(assert_text(root, "Close"), root)
-    wait_for_main_scroll_container("notices dialog", "Third-party licenses and notices",
-                                   ("LiteRT-LM Android API 0.19.1", "Apache License", "Close"))
+    wait_for_main_scroll_container(
+        "notices dialog",
+        "Third-party licenses and notices",
+        ("LiteRT-LM Android API 0.19.1", "Apache License", "Close"),
+    )
     reset_scroll_to_top()
 
     # Larger font: reach the same labels independently; no co-visible-controls assumption.
@@ -481,8 +565,12 @@ def main() -> None:
     finally:
         set_phase("restore normal font")
         adb("shell", "settings", "put", "system", "font_scale", "1.0")
-    print("PASS: account-free UI smoke; disabled Load/Unload asserted in separate fresh viewports; "
-          "bot not started, no accounts, provider selection, model, or network activity", flush=True)
+    print(
+        "PASS: account-free UI smoke; disabled Load/Unload asserted in separate fresh viewports; "
+        "bot not started, no accounts, provider selection, model, or network activity",
+        flush=True,
+    )
+
 
 if __name__ == "__main__":
     main()

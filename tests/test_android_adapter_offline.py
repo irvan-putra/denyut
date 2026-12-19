@@ -19,7 +19,6 @@ the transport proofs cannot reach:
 import importlib.util
 import json
 import os
-import sys
 import threading
 import time
 
@@ -27,12 +26,13 @@ import pytest
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADAPTER_PATH = os.path.join(
-    REPO_ROOT, "android", "app", "src", "main", "python", "android_bot.py")
+    REPO_ROOT, "android", "app", "src", "main", "python", "android_bot.py"
+)
 BEHAVIOR_PATH = os.path.join(
-    REPO_ROOT, "android", "app", "src", "main", "python", "behavior.json")
+    REPO_ROOT, "android", "app", "src", "main", "python", "behavior.json"
+)
 
 deltachat2 = pytest.importorskip("deltachat2")
-from deltachat2 import MessageData  # noqa: E402
 
 
 def _load_adapter():
@@ -81,6 +81,7 @@ def _assistant(tmp_path):
     # denyut.core resolves to the repo package; the android bundle copy
     # is byte-identical (diff-verified), so semantics match on-device.
     from denyut.core import Assistant
+
     return Assistant(behavior_path=BEHAVIOR_PATH, store_dir=str(tmp_path))
 
 
@@ -129,7 +130,8 @@ def test_reminder_fires_proactively_without_incoming_message(tmp_path, monkeypat
     # The timer thread alone must fire the reminder: no on_message call
     # happens anywhere in this test.
     thread = threading.Thread(
-        target=adapter._reminder_loop, args=(assistant, rpc), daemon=True)
+        target=adapter._reminder_loop, args=(assistant, rpc), daemon=True
+    )
     thread.start()
     deadline = time.time() + 10
     while time.time() < deadline:

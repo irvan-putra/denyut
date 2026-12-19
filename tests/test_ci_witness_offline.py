@@ -135,7 +135,7 @@ class FakeTransport:
             return 77
         if method == "get_message":
             return self._message
-        raise AssertionError("unexpected rpc method %r" % (method,))
+        raise AssertionError(f"unexpected rpc method {method!r}")
 
 
 def _run_witness(monkeypatch, capsys, tmp_path, message, events):
@@ -147,7 +147,9 @@ def _run_witness(monkeypatch, capsys, tmp_path, message, events):
     invite = tmp_path / "invite.txt"
     invite.write_text("OPENPGP4FPR:offline-fixture-invite")
     monkeypatch.setattr(
-        sys, "argv", ["ci-chat-test.py", "https://relay.invalid/new", str(invite), TOKEN]
+        sys,
+        "argv",
+        ["ci-chat-test.py", "https://relay.invalid/new", str(invite), TOKEN],
     )
 
     spec = importlib.util.spec_from_file_location("ci_chat_test", WITNESS_PATH)
@@ -172,7 +174,9 @@ def test_witness_chat_pass_with_258_message_shape(monkeypatch, capsys, tmp_path)
 
 def test_witness_chat_pass_with_269_message_shape(monkeypatch, capsys, tmp_path):
     """Drifted server 2.69 shape (no sender.is_verified): raw read still passes."""
-    rc, out, _ = _run_witness(monkeypatch, capsys, tmp_path, MESSAGE_269, EVENTS_SUCCESS)
+    rc, out, _ = _run_witness(
+        monkeypatch, capsys, tmp_path, MESSAGE_269, EVENTS_SUCCESS
+    )
     assert rc == 0, out
     assert "CHAT PASS" in out
 

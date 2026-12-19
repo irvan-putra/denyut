@@ -54,6 +54,7 @@ def _run_scenario(rpc, accid, chat_id, incoming_type):
     """Notes + reminders over the same established chat, same single
     event consumer. Only the synthetic marker is ever logged."""
     from deltachat2 import MessageData
+
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ci_chat_scenario as sc
 
@@ -72,14 +73,17 @@ def _run_scenario(rpc, accid, chat_id, incoming_type):
                 return text
         return None
 
-    ok, step = sc.run(send, wait, sc.new_marker(), time.time,
-                      lambda line: print(line, flush=True))
+    ok, step = sc.run(
+        send, wait, sc.new_marker(), time.time, lambda line: print(line, flush=True)
+    )
     if ok:
-        print("CHAT SCENARIO PASS: notes create/list/archive and an "
-              "unsolicited reminder through the bot's real message path",
-              flush=True)
+        print(
+            "CHAT SCENARIO PASS: notes create/list/archive and an "
+            "unsolicited reminder through the bot's real message path",
+            flush=True,
+        )
         return 0
-    print("CHAT SCENARIO FAIL: step %s" % step, flush=True)
+    print(f"CHAT SCENARIO FAIL: step {step}", flush=True)
     return 1
 
 
@@ -90,16 +94,16 @@ def main():
     if "--accounts-dir" in argv:
         i = argv.index("--accounts-dir")
         restore_dir = argv[i + 1]
-        del argv[i:i + 2]
+        del argv[i : i + 2]
     if "--peer-address" in argv:
         i = argv.index("--peer-address")
         peer_address = argv[i + 1]
-        del argv[i:i + 2]
+        del argv[i : i + 2]
     scenario = None
     if "--scenario" in argv:
         i = argv.index("--scenario")
         scenario = argv[i + 1]
-        del argv[i:i + 2]
+        del argv[i : i + 2]
     relay_url, invite_file, token = argv[0], argv[1], argv[2]
     if scenario not in (None, "notes-reminders"):
         print("CHAT FAIL: unknown scenario", flush=True)
@@ -115,7 +119,7 @@ def main():
 
     invite_qr = None
     if not restore_dir:
-        with open(invite_file, "r", encoding="utf-8") as f:
+        with open(invite_file, encoding="utf-8") as f:
             invite_qr = f.read().strip()
 
     from deltachat2 import MessageData, Rpc
@@ -130,7 +134,7 @@ def main():
     # overall bound so a stuck phase can never hang the CI job.
     def watchdog():
         time.sleep(total_timeout)
-        print("CHAT FAIL: overall timeout after %ds" % total_timeout, flush=True)
+        print(f"CHAT FAIL: overall timeout after {total_timeout}s", flush=True)
         os._exit(1)
 
     threading.Thread(target=watchdog, daemon=True).start()
@@ -144,8 +148,11 @@ def main():
         if restore_dir:
             ids = rpc.get_all_account_ids()
             if len(ids) != 1:
-                print("CHAT FAIL: restored accounts dir holds %d accounts, "
-                      "expected exactly 1" % len(ids), flush=True)
+                print(
+                    f"CHAT FAIL: restored accounts dir holds {len(ids)} accounts, "
+                    "expected exactly 1",
+                    flush=True,
+                )
                 return 1
             accid = ids[0]
             rpc.start_io_for_all_accounts()
@@ -156,15 +163,16 @@ def main():
             # contact up instead so the token rides the established chat.
             contact_id = rpc.lookup_contact_id_by_addr(accid, peer_address)
             if not contact_id:
-                print("CHAT FAIL: no existing contact for peer address",
-                      flush=True)
+                print("CHAT FAIL: no existing contact for peer address", flush=True)
                 return 1
             chat_id = rpc.get_chat_id_by_contact_id(accid, contact_id)
             if not chat_id:
                 chat_id = rpc.create_chat_by_contact_id(accid, contact_id)
             rpc.send_msg(accid, chat_id, MessageData(text="/echo " + token))
-            print("restored peer account, sent /echo with token, "
-                  "awaiting reply", flush=True)
+            print(
+                "restored peer account, sent /echo with token, awaiting reply",
+                flush=True,
+            )
             phase = "chat"
         else:
             accid = rpc.add_account()
@@ -181,8 +189,11 @@ def main():
                     rpc.secure_join(accid, invite_qr)
                     phase = "join"
                 elif ev.progress == 0:
-                    print("CHAT FAIL: peer configuration failed: %s"
-                          % (ev.comment or "?"), flush=True)
+                    print(
+                        "CHAT FAIL: peer configuration failed: %s"
+                        % (ev.comment or "?"),
+                        flush=True,
+                    )
                     return 1
 
             elif phase == "join" and isinstance(ev, EventTypeSecurejoinJoinerProgress):
@@ -206,13 +217,16 @@ def main():
                 # witness only needs the text.
                 msg = rpc.transport.call("get_message", accid, ev.msg_id)
                 if token in (msg.get("text") or ""):
-                    print("CHAT PASS: /echo round trip through the bot's "
-                          "real message path", flush=True)
+                    print(
+                        "CHAT PASS: /echo round trip through the bot's "
+                        "real message path",
+                        flush=True,
+                    )
                     if not scenario:
                         return 0
                     return _run_scenario(rpc, accid, chat_id, EventTypeIncomingMsg)
 
-    print("CHAT FAIL: did not complete (phase=%s)" % phase, flush=True)
+    print(f"CHAT FAIL: did not complete (phase={phase})", flush=True)
     return 1
 
 
