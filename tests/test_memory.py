@@ -67,3 +67,27 @@ def test_journal_on_logs_and_recalls_never_sent_to_model(tmp_path):
     assert "dentist on friday" in out
     assert "Nothing" in a.handle("/recall dentist", sender="u2")
     assert all("dentist" not in p for p in a.backend.prompts)
+
+
+def test_a_file_that_is_not_a_day_is_ignored_by_recall(tmp_path):
+    a = make(tmp_path, journal=True)
+    a.handle("the dentist is on Monday", sender="u1")
+    folder = tmp_path / "journal" / "u1"
+    (folder / "notes.txt").write_text("dentist notes that are not a day file\n")
+    out = a.handle("/recall dentist", sender="u1")
+    assert "dentist is on Monday" in out
+    assert "notes that are not a day" not in out
+
+
+def test_recall_stops_at_its_limit(tmp_path):
+    a = make(tmp_path, journal=True)
+    for i in range(12):
+        a.handle(f"dentist appointment {i}", sender="u1")
+    out = a.handle("/recall dentist", sender="u1")
+    assert len(out.splitlines()) == 10
+
+
+def test_the_two_commands_explain_themselves_when_given_nothing(tmp_path):
+    a = make(tmp_path, journal=True)
+    assert "Usage: /remember" in a.handle("/remember   ", sender="u1")
+    assert "Usage: /recall" in a.handle("/recall   ", sender="u1")

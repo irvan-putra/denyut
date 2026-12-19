@@ -18,3 +18,16 @@ def test_openai_backend_requires_key(monkeypatch):
     b = OpenAICompatibleBackend("http://127.0.0.1:9/v1", "m")
     with pytest.raises(RuntimeError, match="DENYUT_API_KEY"):
         b.complete("sys", [], "hi")
+
+
+def test_build_backend_reads_the_config():
+    from denyut.models import build_backend
+
+    assert build_backend({"model": {"backend": "none"}}) is None
+    assert isinstance(build_backend({"model": {"backend": "echo"}}), EchoBackend)
+    built = build_backend(
+        {"model": {"backend": "openai-compatible", "base_url": "http://x/v1"}}
+    )
+    assert built.base_url == "http://x/v1"
+    with pytest.raises(ValueError, match="unknown model backend"):
+        build_backend({"model": {"backend": "telepathy"}})

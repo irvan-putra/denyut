@@ -39,3 +39,8 @@ def test_done_bad_number(tmp_path):
     a.handle("/note only one", sender="u1")
     assert "No note with that number" in a.handle("/done 9", sender="u1")
     assert "No note with that number" in a.handle("/done x", sender="u1")
+
+
+def test_note_with_no_text_explains_itself(tmp_path):
+    a = Assistant(behavior_path=BEHAVIOR, store_dir=str(tmp_path))
+    assert "Usage: /note" in a.handle("/note   ", sender="u1")
