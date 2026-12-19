@@ -19,7 +19,8 @@ class DeleteAllSkill:
             return Confirm(
                 "Really delete everything?",
                 on_yes=self._do_delete,
-                on_no=lambda: "Kept everything.")
+                on_no=lambda: "Kept everything.",
+            )
         return None
 
     def _do_delete(self):

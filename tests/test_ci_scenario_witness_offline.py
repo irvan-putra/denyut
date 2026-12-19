@@ -17,8 +17,9 @@ import pytest
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WITNESS_PATH = os.path.join(REPO_ROOT, "tools", "ci-chat-test.py")
-BEHAVIOR = os.path.join(REPO_ROOT, "android", "app", "src", "main", "python",
-                        "behavior.json")
+BEHAVIOR = os.path.join(
+    REPO_ROOT, "android", "app", "src", "main", "python", "behavior.json"
+)
 sys.path.insert(0, REPO_ROOT)
 
 deltachat2 = pytest.importorskip("deltachat2")
@@ -53,8 +54,16 @@ class FakeChat:
     def _incoming(self, text):
         self.next_id += 1
         self.texts[self.next_id] = text
-        self.events.append({"context_id": 1, "event": {
-            "kind": "IncomingMsg", "chat_id": CHAT, "msg_id": self.next_id}})
+        self.events.append(
+            {
+                "context_id": 1,
+                "event": {
+                    "kind": "IncomingMsg",
+                    "chat_id": CHAT,
+                    "msg_id": self.next_id,
+                },
+            }
+        )
 
     def __enter__(self):
         return self
@@ -74,8 +83,7 @@ class FakeChat:
             return CHAT
         if method == "send_msg":
             body = getattr(args[2], "text", None) or args[2]["text"]
-            self._incoming(self.a.handle(body, sender=SENDER,
-                                         now=self.clock.now))
+            self._incoming(self.a.handle(body, sender=SENDER, now=self.clock.now))
             return 1
         if method == "get_next_event":
             if not self.events:
@@ -83,12 +91,13 @@ class FakeChat:
                 if not self.never_remind:
                     for _s, t in self.a.due_reminders(now=self.clock.now):
                         self._incoming("Reminder: " + t)
-                self.events.append({"context_id": 1,
-                                    "event": {"kind": "ConnectivityChanged"}})
+                self.events.append(
+                    {"context_id": 1, "event": {"kind": "ConnectivityChanged"}}
+                )
             return self.events.pop(0)
         if method == "get_message":
             return {"text": self.texts[args[1]]}
-        raise AssertionError("unexpected rpc method %r" % (method,))
+        raise AssertionError(f"unexpected rpc method {method!r}")
 
 
 def _run(monkeypatch, capsys, tmp_path, argv_extra, **chat_kw):
@@ -97,9 +106,21 @@ def _run(monkeypatch, capsys, tmp_path, argv_extra, **chat_kw):
     clock = FakeClock()
     chat = FakeChat(tmp_path, clock, **chat_kw)
     monkeypatch.setattr(dt, "IOTransport", lambda accounts_dir=None: chat)
-    monkeypatch.setattr(sys, "argv", ["ci-chat-test.py", "-", "-", "tok123",
-                                      "--accounts-dir", str(tmp_path),
-                                      "--peer-address", PEER] + argv_extra)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "ci-chat-test.py",
+            "-",
+            "-",
+            "tok123",
+            "--accounts-dir",
+            str(tmp_path),
+            "--peer-address",
+            PEER,
+        ]
+        + argv_extra,
+    )
     spec = importlib.util.spec_from_file_location("ci_chat_test_sc", WITNESS_PATH)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -109,8 +130,9 @@ def _run(monkeypatch, capsys, tmp_path, argv_extra, **chat_kw):
 
 
 def test_scenario_passes_end_to_end(monkeypatch, capsys, tmp_path):
-    rc, out, chat = _run(monkeypatch, capsys, tmp_path,
-                         ["--scenario", "notes-reminders"])
+    rc, out, chat = _run(
+        monkeypatch, capsys, tmp_path, ["--scenario", "notes-reminders"]
+    )
     assert rc == 0, out
     assert "CHAT PASS" in out and "CHAT SCENARIO PASS" in out
     assert "dnt-" not in out and PEER not in out
@@ -123,17 +145,24 @@ def test_echo_only_mode_unchanged(monkeypatch, capsys, tmp_path):
 
 
 def test_scenario_fails_when_reminder_never_arrives(monkeypatch, capsys, tmp_path):
-    rc, out, _ = _run(monkeypatch, capsys, tmp_path,
-                      ["--scenario", "notes-reminders"], never_remind=True)
+    rc, out, _ = _run(
+        monkeypatch,
+        capsys,
+        tmp_path,
+        ["--scenario", "notes-reminders"],
+        never_remind=True,
+    )
     assert rc == 1
     assert "CHAT SCENARIO FAIL: step reminder-unsolicited" in out
 
 
 def test_scenario_requires_restore_mode(monkeypatch, capsys, tmp_path):
     import deltachat2.transport as dt
+
     monkeypatch.setattr(dt, "IOTransport", lambda accounts_dir=None: None)
-    monkeypatch.setattr(sys, "argv", ["ci-chat-test.py", "r", "i", "t",
-                                      "--scenario", "notes-reminders"])
+    monkeypatch.setattr(
+        sys, "argv", ["ci-chat-test.py", "r", "i", "t", "--scenario", "notes-reminders"]
+    )
     spec = importlib.util.spec_from_file_location("ci_chat_test_sc2", WITNESS_PATH)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

@@ -69,14 +69,17 @@ def run(send, wait, marker, clock, log):
             if t.startswith("Reminder: ") and marker in t and not seen:
                 seen.append(clock())
             return pred(t)
+
         return wait(p, timeout_s)
 
     def step(name, ok):
-        log("scenario %s: %s" % (name, "ok" if ok else "FAIL"))
+        log("scenario {}: {}".format(name, "ok" if ok else "FAIL"))
         return (True, "") if ok else (False, name)
 
     send("/note " + marker)
-    r = wait_keep(lambda t: t.startswith("Noted (") and marker in t, NOTE_REPLY_TIMEOUT_S)
+    r = wait_keep(
+        lambda t: t.startswith("Noted (") and marker in t, NOTE_REPLY_TIMEOUT_S
+    )
     if r is None:
         return step("note-create", False)
     step("note-create", True)
@@ -88,9 +91,11 @@ def run(send, wait, marker, clock, log):
     n = _numbered_line(r, marker)
     step("note-list", True)
 
-    send("/done %d" % n)
-    r = wait_keep(lambda t: t.startswith("Done: ") and marker in t
-             and "kept in archive" in t, NOTE_REPLY_TIMEOUT_S)
+    send(f"/done {n}")
+    r = wait_keep(
+        lambda t: t.startswith("Done: ") and marker in t and "kept in archive" in t,
+        NOTE_REPLY_TIMEOUT_S,
+    )
     if r is None:
         return step("note-archive", False)
     step("note-archive", True)
@@ -104,18 +109,24 @@ def run(send, wait, marker, clock, log):
     step("note-gone-from-list", True)
 
     t_send = clock()
-    send("/remind %ds %s" % (REMIND_DELAY_S, marker))
-    r = wait_keep(lambda t: t.startswith("Okay, reminding you in") and marker in t,
-             NOTE_REPLY_TIMEOUT_S)
+    send(f"/remind {REMIND_DELAY_S}s {marker}")
+    r = wait_keep(
+        lambda t: t.startswith("Okay, reminding you in") and marker in t,
+        NOTE_REPLY_TIMEOUT_S,
+    )
     if r is None:
         return step("reminder-create", False)
     step("reminder-create", True)
 
     send("/reminders")
     # If the timer already fired (slow ack), the list is empty by then.
-    r = wait_keep(lambda t: (marker in t and "(in " in t)
-                  or (seen and t.startswith("No pending reminders")),
-                  NOTE_REPLY_TIMEOUT_S)
+    r = wait_keep(
+        lambda t: (
+            (marker in t and "(in " in t)
+            or (seen and t.startswith("No pending reminders"))
+        ),
+        NOTE_REPLY_TIMEOUT_S,
+    )
     if r is None:
         return step("reminder-pending", False)
     step("reminder-pending", True)
@@ -125,15 +136,17 @@ def run(send, wait, marker, clock, log):
     if seen:
         got = seen[0]
     else:
-        r = wait_keep(lambda t: t.startswith("Reminder: ") and marker in t,
-                      REMINDER_WAIT_S)
+        r = wait_keep(
+            lambda t: t.startswith("Reminder: ") and marker in t, REMINDER_WAIT_S
+        )
         if r is None:
             return step("reminder-unsolicited", False)
         got = seen[0]
     elapsed = got - t_send
     if elapsed < REMIND_DELAY_S - EARLY_SLACK_S:
-        log("scenario reminder-unsolicited: arrived after %ds, before the delay"
-            % int(elapsed))
+        log(
+            f"scenario reminder-unsolicited: arrived after {int(elapsed)}s, before the delay"
+        )
         return step("reminder-unsolicited", False)
-    log("scenario reminder-unsolicited: arrived after about %ds" % int(elapsed))
+    log(f"scenario reminder-unsolicited: arrived after about {int(elapsed)}s")
     return step("reminder-unsolicited", True)

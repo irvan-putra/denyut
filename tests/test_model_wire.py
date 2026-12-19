@@ -21,8 +21,9 @@ class Handler(BaseHTTPRequestHandler):
         assert body["model"] == "test-model"
         assert body["messages"][0]["role"] == "system"
         assert body["messages"][-1]["content"] == "hello"
-        out = {"choices": [{"message": {"role": "assistant",
-                                        "content": "hi from mock"}}]}
+        out = {
+            "choices": [{"message": {"role": "assistant", "content": "hi from mock"}}]
+        }
         payload = json.dumps(out).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -40,20 +41,31 @@ def test_backend_against_mock(monkeypatch, tmp_path):
     try:
         monkeypatch.setenv("DENYUT_API_KEY", "test-key")
         backend = OpenAICompatibleBackend(
-            "http://127.0.0.1:%d/v1" % server.server_port, "test-model")
+            f"http://127.0.0.1:{server.server_port}/v1", "test-model"
+        )
         reply = backend.complete("you are helpful", [], "hello")
         assert reply == "hi from mock"
 
         # and through the full Assistant with this backend configured
         cfg = tmp_path / "behavior.json"
-        cfg.write_text(json.dumps({
-            "assistant": {"name": "Denyut", "system_prompt": "s"},
-            "model": {"backend": "openai-compatible",
-                      "base_url": "http://127.0.0.1:%d/v1" % server.server_port,
-                      "model": "test-model", "api_key_env": "DENYUT_API_KEY"},
-            "skills": {"notes": {"enabled": False},
-                       "reminders": {"enabled": False},
-                       "echo": {"enabled": False}}}))
+        cfg.write_text(
+            json.dumps(
+                {
+                    "assistant": {"name": "Denyut", "system_prompt": "s"},
+                    "model": {
+                        "backend": "openai-compatible",
+                        "base_url": f"http://127.0.0.1:{server.server_port}/v1",
+                        "model": "test-model",
+                        "api_key_env": "DENYUT_API_KEY",
+                    },
+                    "skills": {
+                        "notes": {"enabled": False},
+                        "reminders": {"enabled": False},
+                        "echo": {"enabled": False},
+                    },
+                }
+            )
+        )
         a = Assistant(behavior_path=str(cfg), store_dir=str(tmp_path))
         assert a.handle("hello", sender="u1") == "hi from mock"
     finally:
