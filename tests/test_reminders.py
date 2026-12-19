@@ -47,3 +47,14 @@ def test_reminders_persist(tmp_path):
     a1.handle("/remind 5m persisted", sender="u1", now=T0)
     a2 = make(tmp_path)
     assert a2.due_reminders(now=T0 + 6 * 60) == [("u1", "persisted")]
+
+
+def test_remind_with_no_text_explains_itself(tmp_path):
+    a = make(tmp_path)
+    assert "Usage: /remind" in a.handle("/remind 5m", sender="u1", now=T0)
+
+
+def test_cancelling_a_reminder_that_is_not_there(tmp_path):
+    a = make(tmp_path)
+    assert "No reminder with that number" in a.handle("/cancel 3", sender="u1", now=T0)
+    assert "No reminder with that number" in a.handle("/cancel x", sender="u1", now=T0)
