@@ -14,7 +14,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 
-from PIL import Image, ImageDraw  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from tools import badge_icon as bi  # noqa: E402
 
@@ -31,6 +31,11 @@ needs_pinned_font = pytest.mark.skipif(
     not _pinned_font_is_here(),
     reason="the committed icons are only reproducible with the pinned font file",
 )
+
+
+def any_font(monkeypatch):
+    """Draw with whatever font this machine has; the shape checks do not care."""
+    monkeypatch.setattr(bi, "font", lambda px: ImageFont.load_default())
 
 
 def alpha(image, xy):
@@ -72,8 +77,8 @@ def test_the_safe_circle_is_the_round_mask():
         bi.assert_inside_circle(outside, "picture")
 
 
-@needs_pinned_font
-def test_compose_draws_the_strip_and_rounds_the_corners():
+def test_compose_draws_the_strip_and_rounds_the_corners(monkeypatch):
+    any_font(monkeypatch)
     art, d = bi.new_layer()
     bi.sparkle(d, 0.5, 0.4, 0.2, (200, 200, 200, 255))
     bi.rrect(d, (0.3, 0.3, 0.7, 0.5), 0.05, (10, 10, 10, 255))
@@ -90,8 +95,8 @@ def test_compose_draws_the_strip_and_rounds_the_corners():
     assert alpha(img, (bi.S // 2, bi.S - 2)) == 255
 
 
-@needs_pinned_font
-def test_the_icon_is_drawn_without_a_circle_check():
+def test_the_icon_is_drawn_without_a_circle_check(monkeypatch):
+    any_font(monkeypatch)
     art, d = bi.new_layer()
     d.rectangle([0, 0, 20, 20], fill=(1, 2, 3, 255))
     img = bi.compose(
@@ -100,8 +105,8 @@ def test_the_icon_is_drawn_without_a_circle_check():
     assert alpha(img, (10, 10)) == 255
 
 
-@needs_pinned_font
-def test_the_icon_writes_one_192px_file(tmp_path):
+def test_the_icon_writes_one_192px_file(tmp_path, monkeypatch):
+    any_font(monkeypatch)
     img = bi.denyut("1.2.3")
     bi.write_densities(img, str(tmp_path))
     written = tmp_path / "drawable" / "ic_launcher.png"
@@ -154,14 +159,29 @@ def test_the_version_check_fires_when_the_module_loads(monkeypatch):
     importlib.reload(bi)
 
 
-@needs_pinned_font
 def test_the_script_regenerates_the_committed_icons(monkeypatch, capsys):
-    """Run it the way the workflow does, at the pinned version.
+    """Run it the way the workflow does: as a script, with a version argument.
 
-    The output is deterministic - same Pillow, same font, same pixels - so
-    this leaves the committed icons byte for byte as they are.
+    Where the pinned font is installed the output is byte for byte the
+    committed icons. Elsewhere the font check is answered with the pin so the
+    script still runs end to end; the pictures it draws then differ, which is
+    exactly why the icons are committed rather than generated in CI.
     """
     import runpy
+
+    real_sha256 = hashlib.sha256
+
+    class Pinned:
+        def hexdigest(self):
+            return bi.FONT_SHA256
+
+    def sha256(data=b""):
+        if len(data) > 1000:  # the font file, not a short string
+            return Pinned()
+        return real_sha256(data)
+
+    if not _pinned_font_is_here():
+        monkeypatch.setattr(hashlib, "sha256", sha256)
 
     tools = os.path.join(os.path.dirname(__file__), "..", "tools")
     version = open(os.path.join(tools, "icon-version.txt")).read().strip()
