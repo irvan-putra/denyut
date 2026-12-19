@@ -56,21 +56,22 @@ class Assistant:
     def __init__(self, behavior_path=None, store_dir="."):
         self.config = load_behavior(behavior_path)
         self.name = self.config.get("assistant", {}).get("name", "Denyut")
-        self.system_prompt = self.config.get("assistant", {}).get(
-            "system_prompt", "")
+        self.system_prompt = self.config.get("assistant", {}).get("system_prompt", "")
         self.backend = build_backend(self.config)
         self.skills = []
         self.reminders = None
         skills_cfg = self.config.get("skills", {})
         import os
+
         if skills_cfg.get("notes", {}).get("enabled"):
             store = os.path.join(
-                store_dir, skills_cfg["notes"].get("store", "notes.json"))
+                store_dir, skills_cfg["notes"].get("store", "notes.json")
+            )
             self.skills.append(NotesSkill(store))
         if skills_cfg.get("reminders", {}).get("enabled"):
             store = os.path.join(
-                store_dir,
-                skills_cfg["reminders"].get("store", "reminders.json"))
+                store_dir, skills_cfg["reminders"].get("store", "reminders.json")
+            )
             self.reminders = RemindersSkill(store)
             self.skills.append(self.reminders)
         self.memory = None
@@ -122,12 +123,14 @@ class Assistant:
                 return reply
 
         if command is not None:
-            return "Unknown command %s. /help lists what I can do." % command
+            return f"Unknown command {command}. /help lists what I can do."
 
         if self.backend is None:
-            return ("No model is configured, so I can only run commands. "
-                    "/help lists them. To give me free-form conversation, "
-                    "set a model backend in behavior.json.")
+            return (
+                "No model is configured, so I can only run commands. "
+                "/help lists them. To give me free-form conversation, "
+                "set a model backend in behavior.json."
+            )
 
         history = self._history.setdefault(sender, [])
         prompt = self.system_prompt

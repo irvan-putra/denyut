@@ -50,8 +50,7 @@ def fire_due(bot, accid):
     for sender, text in get_assistant().due_reminders():
         chat_id = bot.rpc.get_chat_id_by_contact_id(accid, int(sender))
         if chat_id:
-            bot.rpc.send_msg(accid, chat_id,
-                             MessageData(text="Reminder: " + text))
+            bot.rpc.send_msg(accid, chat_id, MessageData(text="Reminder: " + text))
 
 
 @cli.on_start

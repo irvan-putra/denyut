@@ -25,27 +25,13 @@ from .core import Assistant
 
 cli = BotCli("denyut")
 _assistant = None
-_config_dir = None
 REMINDER_POLL_SECONDS = 30
-
-
-@cli.on_init
-def _capture_config_dir(_bot, args):
-    # BotCli keeps config_dir on the parsed args, not on itself; capture it
-    # before serving so get_assistant() never touches cli.config_dir
-    # (AttributeError on the first incoming message).
-    global _config_dir
-    _config_dir = getattr(args, "config_dir", None)
 
 
 def get_assistant():
     global _assistant
     if _assistant is None:
-        store_dir = _config_dir
-        if not store_dir:
-            from appdirs import user_config_dir
-            store_dir = user_config_dir("denyut")
-        _assistant = Assistant(store_dir=store_dir)
+        _assistant = Assistant(store_dir=cli.config_dir)
     return _assistant
 
 
@@ -64,8 +50,7 @@ def fire_due(bot, accid):
     for sender, text in get_assistant().due_reminders():
         chat_id = bot.rpc.get_chat_id_by_contact_id(accid, int(sender))
         if chat_id:
-            bot.rpc.send_msg(accid, chat_id,
-                             MessageData(text="Reminder: " + text))
+            bot.rpc.send_msg(accid, chat_id, MessageData(text="Reminder: " + text))
 
 
 @cli.on_start
