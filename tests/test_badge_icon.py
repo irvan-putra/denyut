@@ -5,6 +5,7 @@ tests are also the record of why: a different rasterizer or font changes the
 pixels, and the icons are committed.
 """
 
+import hashlib
 import os
 import sys
 
@@ -16,6 +17,20 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 from PIL import Image, ImageDraw  # noqa: E402
 
 from tools import badge_icon as bi  # noqa: E402
+
+
+def _pinned_font_is_here():
+    try:
+        with open(bi.FONT_PATH, "rb") as handle:
+            return hashlib.sha256(handle.read()).hexdigest() == bi.FONT_SHA256
+    except OSError:
+        return False
+
+
+needs_pinned_font = pytest.mark.skipif(
+    not _pinned_font_is_here(),
+    reason="the committed icons are only reproducible with the pinned font file",
+)
 
 
 def alpha(image, xy):
@@ -57,6 +72,7 @@ def test_the_safe_circle_is_the_round_mask():
         bi.assert_inside_circle(outside, "picture")
 
 
+@needs_pinned_font
 def test_compose_draws_the_strip_and_rounds_the_corners():
     art, d = bi.new_layer()
     bi.sparkle(d, 0.5, 0.4, 0.2, (200, 200, 200, 255))
@@ -74,6 +90,7 @@ def test_compose_draws_the_strip_and_rounds_the_corners():
     assert alpha(img, (bi.S // 2, bi.S - 2)) == 255
 
 
+@needs_pinned_font
 def test_the_icon_is_drawn_without_a_circle_check():
     art, d = bi.new_layer()
     d.rectangle([0, 0, 20, 20], fill=(1, 2, 3, 255))
@@ -83,6 +100,7 @@ def test_the_icon_is_drawn_without_a_circle_check():
     assert alpha(img, (10, 10)) == 255
 
 
+@needs_pinned_font
 def test_the_icon_writes_one_192px_file(tmp_path):
     img = bi.denyut("1.2.3")
     bi.write_densities(img, str(tmp_path))
@@ -91,6 +109,7 @@ def test_the_icon_writes_one_192px_file(tmp_path):
     assert Image.open(written).size == (192, 192)
 
 
+@needs_pinned_font
 def test_main_writes_into_the_app_and_names_the_version(tmp_path, monkeypatch, capsys):
     (tmp_path / "tools").mkdir()
     monkeypatch.setattr(bi, "__file__", str(tmp_path / "tools" / "badge_icon.py"))
@@ -135,6 +154,7 @@ def test_the_version_check_fires_when_the_module_loads(monkeypatch):
     importlib.reload(bi)
 
 
+@needs_pinned_font
 def test_the_script_regenerates_the_committed_icons(monkeypatch, capsys):
     """Run it the way the workflow does, at the pinned version.
 
