@@ -20,6 +20,7 @@ sys.path.insert(0, ROOT)
 _spec = importlib.util.spec_from_file_location(
     "ci_local_ui_smoke", os.path.join(ROOT, "tools", "ci-local-ui-smoke.py")
 )
+assert _spec is not None and _spec.loader is not None
 smoke = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(smoke)
 

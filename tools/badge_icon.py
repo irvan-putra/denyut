@@ -121,7 +121,9 @@ def write_densities(img, res_dir, name="ic_launcher.png"):
     """Write the single 192px family drawable, without density variants."""
     out = os.path.join(res_dir, "drawable")
     os.makedirs(out, exist_ok=True)
-    img.resize((192, 192), Image.LANCZOS).save(os.path.join(out, name), optimize=True)
+    img.resize((192, 192), Image.Resampling.LANCZOS).save(
+        os.path.join(out, name), optimize=True
+    )
 
 
 def denyut(version):

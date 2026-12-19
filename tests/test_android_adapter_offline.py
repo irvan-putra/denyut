@@ -37,6 +37,7 @@ deltachat2 = pytest.importorskip("deltachat2")
 
 def _load_adapter():
     spec = importlib.util.spec_from_file_location("android_bot", ADAPTER_PATH)
+    assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

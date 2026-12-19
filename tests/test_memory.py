@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+from typing import Any, cast
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -38,12 +39,13 @@ def test_facts_lifecycle_and_archive(tmp_path):
 
 def test_facts_reach_the_model_per_sender(tmp_path):
     a = make(tmp_path)
-    a.backend = Spy()
+    spy = Spy()
+    a.backend = cast(Any, spy)
     a.handle("/remember I live in Jakarta", sender="u1")
     a.handle("hello", sender="u1")
     a.handle("hello", sender="u2")
-    assert "I live in Jakarta" in a.backend.prompts[0]
-    assert "Jakarta" not in a.backend.prompts[1]
+    assert "I live in Jakarta" in spy.prompts[0]
+    assert "Jakarta" not in spy.prompts[1]
 
 
 def test_facts_persist(tmp_path):
@@ -60,13 +62,14 @@ def test_journal_off_by_default_writes_nothing(tmp_path):
 
 def test_journal_on_logs_and_recalls_never_sent_to_model(tmp_path):
     a = make(tmp_path, journal=True)
-    a.backend = Spy()
+    spy = Spy()
+    a.backend = cast(Any, spy)
     a.handle("dentist on friday", sender="u1", now=1_700_000_000)
     a.handle("/recall dentist", sender="u1")
     out = a.handle("/recall Dentist", sender="u1")
     assert "dentist on friday" in out
     assert "Nothing" in a.handle("/recall dentist", sender="u2")
-    assert all("dentist" not in p for p in a.backend.prompts)
+    assert all("dentist" not in p for p in spy.prompts)
 
 
 def test_a_file_that_is_not_a_day_is_ignored_by_recall(tmp_path):

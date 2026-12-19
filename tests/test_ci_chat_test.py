@@ -15,6 +15,7 @@ sys.path.insert(0, ROOT)
 _spec = importlib.util.spec_from_file_location(
     "ci_chat_test", os.path.join(ROOT, "tools", "ci-chat-test.py")
 )
+assert _spec is not None and _spec.loader is not None
 chat_test = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(chat_test)
 
@@ -67,7 +68,7 @@ class FastClock:
 
 def stub_deltachat(monkeypatch):
     module = types.ModuleType("deltachat2")
-    module.MessageData = lambda text: types.SimpleNamespace(text=text)
+    module.__dict__["MessageData"] = lambda text: types.SimpleNamespace(text=text)
     monkeypatch.setitem(sys.modules, "deltachat2", module)
 
 
@@ -218,15 +219,21 @@ def script_the_host(monkeypatch, rpc, clock=None):
     """deltachat2 as the script imports it, plus the rpc's own clock and no thread."""
     clock = clock or getattr(rpc, "clock", None) or Clock()
     types_module = types.ModuleType("deltachat2.types")
-    types_module.EventTypeConfigureProgress = EventTypeConfigureProgress
-    types_module.EventTypeIncomingMsg = EventTypeIncomingMsg
-    types_module.EventTypeSecurejoinJoinerProgress = EventTypeSecurejoinJoinerProgress
+    types_module.__dict__.update(
+        EventTypeConfigureProgress=EventTypeConfigureProgress,
+        EventTypeIncomingMsg=EventTypeIncomingMsg,
+        EventTypeSecurejoinJoinerProgress=EventTypeSecurejoinJoinerProgress,
+    )
     transport_module = types.ModuleType("deltachat2.transport")
-    transport_module.IOTransport = lambda accounts_dir: contextlib.nullcontext(object())
+    transport_module.__dict__["IOTransport"] = lambda accounts_dir: (
+        contextlib.nullcontext(object())
+    )
+    rpc_module = types.ModuleType("deltachat2.rpc")
+    rpc_module.__dict__["Rpc"] = lambda transport: rpc
     dc2 = types.ModuleType("deltachat2")
-    dc2.MessageData = lambda text: types.SimpleNamespace(text=text)
-    dc2.Rpc = lambda transport: rpc
+    dc2.__dict__["MessageData"] = lambda text: types.SimpleNamespace(text=text)
     monkeypatch.setitem(sys.modules, "deltachat2", dc2)
+    monkeypatch.setitem(sys.modules, "deltachat2.rpc", rpc_module)
     monkeypatch.setitem(sys.modules, "deltachat2.transport", transport_module)
     monkeypatch.setitem(sys.modules, "deltachat2.types", types_module)
     monkeypatch.setattr(chat_test, "time", clock)
@@ -411,7 +418,7 @@ def test_a_round_trip_that_never_completes_fails_the_phase(
 
 def fake_scenario(monkeypatch, ok=True, step=""):
     module = types.ModuleType("ci_chat_scenario")
-    module.new_marker = lambda: "dnt-test"
+    module.__dict__["new_marker"] = lambda: "dnt-test"
 
     def run(send, wait, marker, clock, log):
         send("probe")
@@ -419,7 +426,7 @@ def fake_scenario(monkeypatch, ok=True, step=""):
         log(f"scenario saw {seen}")
         return ok, step
 
-    module.run = run
+    module.__dict__["run"] = run
     monkeypatch.setitem(sys.modules, "ci_chat_scenario", module)
 
 

@@ -5,6 +5,7 @@ import sys
 import threading
 from pathlib import Path
 from types import SimpleNamespace as NS
+from typing import Any, cast
 
 import deltachat2 as REAL_DELTACHAT2
 
@@ -13,6 +14,7 @@ path = (
     / "android/app/src/main/python/local_model_route.py"
 )
 spec = importlib.util.spec_from_file_location("local_route_under_test", path)
+assert spec is not None and spec.loader is not None
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
@@ -120,13 +122,14 @@ def test_adapter_command_runs_while_model_worker_blocked(tmp_path, monkeypatch):
         "android_bot_local_route_test",
         root / "android/app/src/main/python/android_bot.py",
     )
+    assert spec is not None and spec.loader is not None
     adapter = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(adapter)
     assistant = Assistant(
         str(root / "android/app/src/main/python/behavior.json"), str(tmp_path)
     )
     backend, rpc, sent = Backend(), Rpc(), []
-    rpc.send_msg = lambda account, chat, data: sent.append(data.text)
+    cast(Any, rpc).send_msg = lambda account, chat, data: sent.append(data.text)
     route = m.LocalModelRoute(backend, assistant.system_prompt)
     route.bind_owner(rpc, 1, 42, 99)
     hook = list(adapter._make_hooks(assistant, rpc, route))[0][0]
@@ -147,9 +150,9 @@ def test_adapter_command_runs_while_model_worker_blocked(tmp_path, monkeypatch):
 
 def test_explicit_picker_snapshot_revalidates_and_expires():
     rpc = Rpc()
-    rpc.get_all_account_ids = lambda: [1]
-    rpc.get_config = lambda *_: "bot@example.invalid"
-    rpc.get_chatlist_entries = lambda *_: [99]
+    cast(Any, rpc).get_all_account_ids = lambda: [1]
+    cast(Any, rpc).get_config = lambda *_: "bot@example.invalid"
+    cast(Any, rpc).get_chatlist_entries = lambda *_: [99]
     route = m.LocalModelRoute(Backend(), "")
     choices = route.owner_choices(rpc)
     assert len(choices) == 1
@@ -180,13 +183,14 @@ def test_pending_confirmation_and_nonowner_help_preserved(tmp_path, monkeypatch)
     spec = importlib.util.spec_from_file_location(
         "android_bot_confirm_test", root / "android/app/src/main/python/android_bot.py"
     )
+    assert spec is not None and spec.loader is not None
     adapter = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(adapter)
     assistant = Assistant(
         str(root / "android/app/src/main/python/behavior.json"), str(tmp_path)
     )
     backend, rpc, sent = Backend(), Rpc(), []
-    rpc.send_msg = lambda account, chat, data: sent.append(data.text)
+    cast(Any, rpc).send_msg = lambda account, chat, data: sent.append(data.text)
     route = m.LocalModelRoute(backend, assistant.system_prompt)
     route.bind_owner(rpc, 1, 42, 99)
     hook = list(adapter._make_hooks(assistant, rpc, route))[0][0]

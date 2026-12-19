@@ -45,6 +45,7 @@ import sys
 import tempfile
 import threading
 import time
+from typing import Any, cast
 
 TOTAL_TIMEOUT = 420
 SCENARIO_TIMEOUT = 900
@@ -122,7 +123,8 @@ def main():
         with open(invite_file, encoding="utf-8") as f:
             invite_qr = f.read().strip()
 
-    from deltachat2 import MessageData, Rpc
+    from deltachat2 import MessageData
+    from deltachat2.rpc import Rpc
     from deltachat2.transport import IOTransport
     from deltachat2.types import (
         EventTypeConfigureProgress,
@@ -143,9 +145,10 @@ def main():
     phase = "restore" if restore_dir else "configure"
     chat_id = None
     with IOTransport(accounts_dir=accounts_dir) as trans:
-        rpc = Rpc(trans)
+        rpc = Rpc(cast(Any, trans))
 
         if restore_dir:
+            assert peer_address is not None
             ids = rpc.get_all_account_ids()
             if len(ids) != 1:
                 print(
@@ -186,6 +189,7 @@ def main():
             if phase == "configure" and isinstance(ev, EventTypeConfigureProgress):
                 if ev.progress and ev.progress >= 1000:
                     print("peer account configured", flush=True)
+                    assert invite_qr is not None
                     rpc.secure_join(accid, invite_qr)
                     phase = "join"
                 elif ev.progress == 0:

@@ -2,12 +2,14 @@
 
 import importlib.util
 from pathlib import Path
+from typing import Any, cast
 
 MODULE = (
     Path(__file__).resolve().parents[1]
     / "android/app/src/main/python/denyut/local_android.py"
 )
 spec = importlib.util.spec_from_file_location("local_android_under_test", MODULE)
+assert spec is not None and spec.loader is not None
 local = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(local)
 
@@ -75,7 +77,7 @@ def test_long_input_does_not_resolve_native():
 def test_empty_reply_is_not_success():
     runtime = Runtime()
     runtime.state = "ready"
-    runtime.complete = lambda *_: " "
+    cast(Any, runtime).complete = lambda *_: " "
     assert "no text" in local.LocalAndroidBackend(lambda: runtime).complete(
         "", [], "hi"
     )
