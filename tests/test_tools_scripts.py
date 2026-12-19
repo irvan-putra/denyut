@@ -1,0 +1,86 @@
+"""The tools that run as scripts, held to what they promise.
+
+Each of these is a gate or a fetch that CI depends on, so the test runs the
+script the way the workflow does and then checks the failure it exists for.
+"""
+
+import hashlib
+import io
+import os
+import runpy
+import sys
+import zipfile
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+GATES = os.path.join(ROOT, "tools", "check-local-gemma-gates.py")
+
+
+def test_the_gemma_gates_pass_on_this_repository(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", [GATES])
+    try:
+        runpy.run_path(GATES, run_name="__main__")
+    except SystemExit as stop:
+        assert stop.code in (0, None)
+    out = capsys.readouterr().out
+    assert "PASS: LocalGemma activation gate" in out
+    assert "PASS: LocalModelWork activation gate" in out
+
+
+def test_a_gate_that_is_no_longer_false_fails_the_check(tmp_path, monkeypatch):
+    pkg = tmp_path / "android/app/src/main/java/com/vanipy/denyut"
+    pkg.mkdir(parents=True)
+    (pkg / "LocalGemma.java").write_text(
+        "private static final boolean ACTIVATION_REVIEWED = true;"
+    )
+    (pkg / "LocalModelWork.java").write_text(
+        "public static boolean activationAllowed() { return false; }"
+    )
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    script = tools / "check-local-gemma-gates.py"
+    script.write_text(open(GATES).read())
+    monkeypatch.setattr(sys, "argv", [str(script)])
+    with pytest.raises(SystemExit) as stop:
+        runpy.run_path(str(script), run_name="__main__")
+    assert "LocalGemma activation gate" in str(stop.value.code)
+
+
+def make_wheel(binary):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("deltachat_rpc_server/deltachat-rpc-server", binary)
+    return buf.getvalue()
+
+
+def test_the_fetch_writes_the_binary_when_the_digest_matches(tmp_path, monkeypatch):
+    from tools import fetch_rpc_server as fetch
+
+    wheel = make_wheel(b"rpc-binary")
+    monkeypatch.setattr(
+        fetch.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(wheel)
+    )
+    monkeypatch.setattr(fetch, "SHA256", hashlib.sha256(wheel).hexdigest())
+    out = tmp_path / "librpcserver.so"
+    monkeypatch.setattr(fetch, "OUT", str(out))
+    fetch.main()
+    assert out.read_bytes() == b"rpc-binary"
+
+
+def test_a_wheel_that_does_not_match_its_digest_is_refused(tmp_path, monkeypatch):
+    from tools import fetch_rpc_server as fetch
+
+    wheel = make_wheel(b"rpc-binary")
+    monkeypatch.setattr(
+        fetch.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(wheel)
+    )
+    monkeypatch.setattr(fetch, "SHA256", "0" * 64)
+    out = tmp_path / "librpcserver.so"
+    monkeypatch.setattr(fetch, "OUT", str(out))
+    with pytest.raises(SystemExit) as stop:
+        fetch.main()
+    assert "sha256 mismatch" in str(stop.value.code)
+    assert not out.exists()
