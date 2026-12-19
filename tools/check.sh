@@ -13,6 +13,9 @@ ruff check tools tests denyut
 echo "== ruff (format)"
 ruff format --check tools tests denyut
 
+echo "== pyright"
+pyright
+
 echo "== pytest under coverage"
 coverage run --source=tools,denyut -m pytest -q
-coverage report --show-missing
+coverage report --show-missing --fail-under=100
