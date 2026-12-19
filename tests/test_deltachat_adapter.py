@@ -8,6 +8,8 @@ import os
 import sys
 import types
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
@@ -113,3 +115,70 @@ def test_adapter_fires_due_reminders(tmp_path, monkeypatch):
     bot.rpc.sent.clear()
     mod.fire_due(bot, 1)
     assert bot.rpc.sent == []
+
+
+def test_an_empty_message_is_ignored(tmp_path, monkeypatch):
+    monkeypatch.setenv("DENYUT_TEST_STORE", str(tmp_path))
+    mod, _ = load_adapter()
+    bot = FakeBot()
+    mod.on_message(bot, 1, FakeEvent(FakeMsg("   ")))
+    assert bot.rpc.sent == []
+
+
+def test_the_reminder_timer_polls_and_survives_an_rpc_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("DENYUT_TEST_STORE", str(tmp_path))
+    mod, _ = load_adapter()
+    bot = FakeBot()
+    mod.get_assistant().handle("/remind 1s ping", sender="42", now=1000.0)
+    monkeypatch.setattr("time.time", lambda: 1002.0)
+
+    started = {}
+
+    class Thread:
+        def __init__(self, target, daemon):
+            started["target"] = target
+            started["daemon"] = daemon
+
+        def start(self):
+            started["started"] = True
+
+    monkeypatch.setattr(mod.threading, "Thread", Thread)
+    mod.start_timer(bot, None)
+    assert started["started"] is True
+    assert started["daemon"] is True
+
+    ticks = {"n": 0}
+
+    def sleep(seconds):
+        ticks["n"] += 1
+        if ticks["n"] > 2:
+            raise StopIteration
+
+    monkeypatch.setattr(mod.time, "sleep", sleep)
+
+    polls = {"n": 0}
+
+    def get_all_account_ids():
+        polls["n"] += 1
+        if polls["n"] == 2:
+            raise RuntimeError("rpc hiccup")
+        return [1]
+
+    monkeypatch.setattr(bot.rpc, "get_all_account_ids", get_all_account_ids)
+
+    with pytest.raises(StopIteration):
+        started["target"]()
+    assert (1, 742, "Reminder: ping") in bot.rpc.sent
+
+
+def test_running_the_adapter_module_starts_the_bot(tmp_path, monkeypatch):
+    import runpy
+
+    monkeypatch.setenv("DENYUT_TEST_STORE", str(tmp_path))
+    _mod, BotCli = load_adapter()
+    started = []
+    monkeypatch.setattr(BotCli, "start", lambda self: started.append(self.name))
+    # Run the module the way `python -m denyut.deltachat_bot` does: a fresh import.
+    sys.modules.pop("denyut.deltachat_bot", None)
+    runpy.run_module("denyut.deltachat_bot", run_name="__main__")
+    assert started == ["denyut"]

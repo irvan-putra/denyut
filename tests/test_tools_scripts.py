@@ -7,6 +7,8 @@ script the way the workflow does and then checks the failure it exists for.
 import hashlib
 import io
 import os
+import pathlib
+import types
 import runpy
 import sys
 import zipfile
@@ -84,3 +86,30 @@ def test_a_wheel_that_does_not_match_its_digest_is_refused(tmp_path, monkeypatch
         fetch.main()
     assert "sha256 mismatch" in str(stop.value.code)
     assert not out.exists()
+
+
+def test_the_repository_gate_script_fails_when_a_gate_is_not_false(monkeypatch, capsys):
+    monkeypatch.setattr(pathlib.Path, "read_text", lambda self, *a, **k: "class X {}")
+    with pytest.raises(SystemExit) as stop:
+        runpy.run_path(GATES, run_name="__main__")
+    assert "LocalGemma activation gate" in str(stop.value.code)
+
+
+def test_running_the_fetch_script_writes_the_binary(tmp_path, monkeypatch):
+    from tools import fetch_rpc_server as fetch
+
+    wheel = make_wheel(b"rpc-binary")
+    monkeypatch.setattr(
+        fetch.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(wheel)
+    )
+    monkeypatch.setattr(
+        hashlib,
+        "sha256",
+        lambda data=None: types.SimpleNamespace(hexdigest=lambda: fetch.SHA256),
+    )
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / os.path.dirname(fetch.OUT)).mkdir(parents=True)
+    runpy.run_path(
+        os.path.join(ROOT, "tools", "fetch_rpc_server.py"), run_name="__main__"
+    )
+    assert (tmp_path / fetch.OUT).read_bytes() == b"rpc-binary"
