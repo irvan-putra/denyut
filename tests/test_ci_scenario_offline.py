@@ -172,3 +172,62 @@ def test_early_reminder_during_pending_ack_is_still_rejected(tmp_path):
     h.a.handle = short
     ok, step = h.run()
     assert not ok and step == "reminder-unsolicited", (ok, step, h.log)
+
+
+# --- the steps that must fail, driven by scripted replies --------------------
+
+MARKER = "dnt-fixed"
+GOOD_PREFIX = [
+    f"Noted (1): {MARKER}",
+    f"1. {MARKER}",
+    f"Done: {MARKER} (kept in archive)",
+    "No notes yet",
+]
+
+
+def run_with(replies, marker=MARKER):
+    """Feed the scenario exactly these bot replies, in order."""
+    sent = []
+    queue = list(replies)
+    log = []
+
+    def send(text):
+        sent.append(text)
+
+    def wait(pred, timeout_s):
+        while queue:
+            text = queue.pop(0)
+            if pred(text):
+                return text
+        return None
+
+    ok, step = sc.run(send, wait, marker, lambda: 1_000_000.0, log.append)
+    return ok, step, sent, log
+
+
+def test_a_note_list_without_the_marker_fails():
+    ok, step, _sent, _log = run_with([GOOD_PREFIX[0], "No notes yet"])
+    assert (ok, step) == (False, "note-list")
+
+
+def test_a_notes_reply_that_is_not_notes_shaped_fails():
+    ok, step, _sent, _log = run_with([*GOOD_PREFIX[:3], "hello there"])
+    assert (ok, step) == (False, "note-gone-from-list")
+
+
+def test_a_note_still_listed_after_archiving_fails():
+    ok, step, _sent, _log = run_with([*GOOD_PREFIX[:3], f"1. {MARKER}"])
+    assert (ok, step) == (False, "note-gone-from-list")
+
+
+def test_a_reminder_without_an_ack_fails():
+    ok, step, sent, _log = run_with([*GOOD_PREFIX, "nope"])
+    assert (ok, step) == (False, "reminder-create")
+    assert sent[-1].startswith("/remind ")
+
+
+def test_a_pending_list_without_the_reminder_fails():
+    ok, step, _sent, _log = run_with(
+        [*GOOD_PREFIX, f"Okay, reminding you in 60s: {MARKER}", "nope"]
+    )
+    assert (ok, step) == (False, "reminder-pending")
