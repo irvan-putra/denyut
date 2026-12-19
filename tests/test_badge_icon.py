@@ -13,8 +13,16 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 
-import badge_icon as bi  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
+
+from tools import badge_icon as bi  # noqa: E402
+
+
+def alpha(image, xy):
+    """The alpha of one pixel, for a checker that cannot know the image mode."""
+    pixel = image.getpixel(xy)
+    assert isinstance(pixel, tuple)
+    return pixel[3]
 
 
 def test_a_version_has_to_be_three_numbers():
@@ -62,8 +70,8 @@ def test_compose_draws_the_strip_and_rounds_the_corners():
         rounded=0.2,
     )
     assert img.size == (bi.S, bi.S)
-    assert img.getpixel((0, 0))[3] == 0
-    assert img.getpixel((bi.S // 2, bi.S - 2))[3] == 255
+    assert alpha(img, (0, 0)) == 0
+    assert alpha(img, (bi.S // 2, bi.S - 2)) == 255
 
 
 def test_the_icon_is_drawn_without_a_circle_check():
@@ -72,7 +80,7 @@ def test_the_icon_is_drawn_without_a_circle_check():
     img = bi.compose(
         None, art, "1.0.0", (0, 0, 0, 255), (255, 255, 255, 255), circle_check=False
     )
-    assert img.getpixel((10, 10))[3] == 255
+    assert alpha(img, (10, 10)) == 255
 
 
 def test_the_icon_writes_one_192px_file(tmp_path):

@@ -19,9 +19,8 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 sys.path.insert(0, os.path.join(REPO_ROOT, "tools"))
 
-import ci_chat_scenario as sc  # noqa: E402
-
 from denyut.core import Assistant  # noqa: E402
+from tools import ci_chat_scenario as sc  # noqa: E402
 
 BEHAVIOR = os.path.join(
     REPO_ROOT, "android", "app", "src", "main", "python", "behavior.json"

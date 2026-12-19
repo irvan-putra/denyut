@@ -28,6 +28,7 @@ def test_build_backend_reads_the_config():
     built = build_backend(
         {"model": {"backend": "openai-compatible", "base_url": "http://x/v1"}}
     )
+    assert isinstance(built, OpenAICompatibleBackend)
     assert built.base_url == "http://x/v1"
     with pytest.raises(ValueError, match="unknown model backend"):
         build_backend({"model": {"backend": "telepathy"}})

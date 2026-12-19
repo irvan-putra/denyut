@@ -122,6 +122,7 @@ def _run(monkeypatch, capsys, tmp_path, argv_extra, **chat_kw):
         + argv_extra,
     )
     spec = importlib.util.spec_from_file_location("ci_chat_test_sc", WITNESS_PATH)
+    assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     monkeypatch.setattr(mod, "time", clock)
@@ -164,6 +165,7 @@ def test_scenario_requires_restore_mode(monkeypatch, capsys, tmp_path):
         sys, "argv", ["ci-chat-test.py", "r", "i", "t", "--scenario", "notes-reminders"]
     )
     spec = importlib.util.spec_from_file_location("ci_chat_test_sc2", WITNESS_PATH)
+    assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.main() == 1

@@ -153,6 +153,7 @@ def _run_witness(monkeypatch, capsys, tmp_path, message, events):
     )
 
     spec = importlib.util.spec_from_file_location("ci_chat_test", WITNESS_PATH)
+    assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     rc = mod.main()
@@ -183,9 +184,9 @@ def test_witness_chat_pass_with_269_message_shape(monkeypatch, capsys, tmp_path)
 
 def test_typed_parse_reproduces_run_43688709457_failure():
     """The exact crash that burned the run: typed parse vs the 2.69 shape."""
-    import dacite
+    from dacite import MissingValueError
 
-    with pytest.raises(dacite.exceptions.MissingValueError) as excinfo:
+    with pytest.raises(MissingValueError) as excinfo:
         _from_dict(Message, dict(MESSAGE_269))
     assert "sender.is_verified" in str(excinfo.value)
 

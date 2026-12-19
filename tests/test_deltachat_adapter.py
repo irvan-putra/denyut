@@ -38,7 +38,7 @@ def load_adapter():
         def start(self):
             pass
 
-    dbc.BotCli = BotCli
+    dbc.__dict__["BotCli"] = BotCli
 
     # stub deltachat2
     dc2 = types.ModuleType("deltachat2")
@@ -51,8 +51,7 @@ def load_adapter():
         class NewMessage:
             pass
 
-    dc2.MessageData = MessageData
-    dc2.events = _Events
+    dc2.__dict__.update(MessageData=MessageData, events=_Events)
 
     sys.modules["deltabot_cli"] = dbc
     sys.modules["deltachat2"] = dc2
