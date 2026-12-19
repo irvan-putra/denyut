@@ -1,5 +1,6 @@
 deltachat2[full]==2.58.0
 pytest==8.4.2
 coverage==7.10.6
+pillow==12.3.0
 pyright==1.1.405
 ruff==0.17.6
