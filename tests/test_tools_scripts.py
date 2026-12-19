@@ -8,9 +8,9 @@ import hashlib
 import io
 import os
 import pathlib
-import types
 import runpy
 import sys
+import types
 import zipfile
 
 import pytest
