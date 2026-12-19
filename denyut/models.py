@@ -26,8 +26,9 @@ class EchoBackend:
 class OpenAICompatibleBackend:
     name = "openai-compatible"
 
-    def __init__(self, base_url, model, api_key_env="DENYUT_API_KEY",
-                 max_tokens=512, timeout=60):
+    def __init__(
+        self, base_url, model, api_key_env="DENYUT_API_KEY", max_tokens=512, timeout=60
+    ):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key_env = api_key_env
@@ -38,22 +39,28 @@ class OpenAICompatibleBackend:
         api_key = os.environ.get(self.api_key_env, "")
         if not api_key:
             raise RuntimeError(
-                "Model backend needs env var %s set (kept out of the repo "
-                "on purpose)" % self.api_key_env)
+                f"Model backend needs env var {self.api_key_env} set (kept out of the repo "
+                "on purpose)"
+            )
         messages = [{"role": "system", "content": system_prompt}]
         messages.extend(history)
         messages.append({"role": "user", "content": user_text})
-        payload = json.dumps({
-            "model": self.model,
-            "messages": messages,
-            "max_tokens": self.max_tokens,
-        }).encode("utf-8")
+        payload = json.dumps(
+            {
+                "model": self.model,
+                "messages": messages,
+                "max_tokens": self.max_tokens,
+            }
+        ).encode("utf-8")
         req = urllib.request.Request(
             self.base_url + "/chat/completions",
             data=payload,
-            headers={"Content-Type": "application/json",
-                     "Authorization": "Bearer " + api_key},
-            method="POST")
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + api_key,
+            },
+            method="POST",
+        )
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         return body["choices"][0]["message"]["content"].strip()
@@ -71,5 +78,6 @@ def build_backend(cfg):
             base_url=m.get("base_url", "http://localhost:8080/v1"),
             model=m.get("model", "local-model"),
             api_key_env=m.get("api_key_env", "DENYUT_API_KEY"),
-            max_tokens=int(m.get("max_tokens", 512)))
-    raise ValueError("unknown model backend: %r" % kind)
+            max_tokens=int(m.get("max_tokens", 512)),
+        )
+    raise ValueError(f"unknown model backend: {kind!r}")

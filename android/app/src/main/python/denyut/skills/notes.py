@@ -20,7 +20,7 @@ class NotesSkill:
 
     def _load(self):
         if os.path.exists(self.store_path):
-            with open(self.store_path, "r", encoding="utf-8") as fh:
+            with open(self.store_path, encoding="utf-8") as fh:
                 return json.load(fh)
         return {}
 
@@ -41,12 +41,12 @@ class NotesSkill:
             notes = self._notes(sender)
             notes["open"].append(text)
             self._save()
-            return "Noted (%d): %s" % (len(notes["open"]), text)
+            return f"Noted ({len(notes['open'])}): {text}"
         if command == "/notes":
             notes = self._notes(sender)["open"]
             if not notes:
                 return "No notes yet. Add one with /note <text>."
-            return "\n".join("%d. %s" % (i + 1, t) for i, t in enumerate(notes))
+            return "\n".join(f"{i + 1}. {t}" for i, t in enumerate(notes))
         if command == "/done":
             notes = self._notes(sender)
             try:
@@ -56,5 +56,5 @@ class NotesSkill:
                 return "No note with that number. /notes shows them."
             notes["archived"].append(item)
             self._save()
-            return "Done: %s (kept in archive)" % item
+            return f"Done: {item} (kept in archive)"
         return None

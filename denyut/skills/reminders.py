@@ -13,7 +13,6 @@ from a background timer - so reminders fire even when nobody is chatting.
 import json
 import os
 import re
-import time
 
 UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
@@ -38,7 +37,7 @@ class RemindersSkill:
 
     def _load(self):
         if os.path.exists(self.store_path):
-            with open(self.store_path, "r", encoding="utf-8") as fh:
+            with open(self.store_path, encoding="utf-8") as fh:
                 return json.load(fh)
         return {}
 
@@ -58,12 +57,11 @@ class RemindersSkill:
                 return "Usage: /remind <delay> <text> - e.g. /remind 45m call mom"
             seconds = parse_delay(parts[0])
             if seconds is None:
-                return "I don't understand the delay %r. Try 30, 90s, 45m, 2h or 1d." % parts[0]
+                return f"I don't understand the delay {parts[0]!r}. Try 30, 90s, 45m, 2h or 1d."
             items = self._items(sender)
-            items["pending"].append({"text": parts[1].strip(),
-                                     "due": now + seconds})
+            items["pending"].append({"text": parts[1].strip(), "due": now + seconds})
             self._save()
-            return "Okay, reminding you in %s: %s" % (parts[0], parts[1].strip())
+            return f"Okay, reminding you in {parts[0]}: {parts[1].strip()}"
         if command == "/reminders":
             pending = self._items(sender)["pending"]
             if not pending:
@@ -71,7 +69,7 @@ class RemindersSkill:
             out = []
             for i, r in enumerate(pending, 1):
                 left = int(r["due"] - now)
-                out.append("%d. %s (in %dm%ds)" % (i, r["text"], left // 60, left % 60))
+                out.append(f"{i}. {r['text']} (in {left // 60}m{left % 60}s)")
             return "\n".join(out)
         if command == "/cancel":
             items = self._items(sender)
@@ -82,7 +80,7 @@ class RemindersSkill:
                 return "No reminder with that number. /reminders shows them."
             items["done"].append(item)
             self._save()
-            return "Cancelled: %s (kept in archive)" % item["text"]
+            return "Cancelled: {} (kept in archive)".format(item["text"])
         return None
 
     def check_due(self, now):

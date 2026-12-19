@@ -42,7 +42,7 @@ class MemorySkill:
     # --- facts -----------------------------------------------------
     def _load(self):
         if os.path.exists(self.store_path):
-            with open(self.store_path, "r", encoding="utf-8") as fh:
+            with open(self.store_path, encoding="utf-8") as fh:
                 return json.load(fh)
         return {}
 
@@ -63,8 +63,9 @@ class MemorySkill:
         facts = self.facts(sender)
         if not facts:
             return ""
-        return ("Things the user asked you to remember:\n"
-                + "\n".join("- " + f for f in facts))
+        return "Things the user asked you to remember:\n" + "\n".join(
+            "- " + f for f in facts
+        )
 
     # --- journal ---------------------------------------------------
     def log(self, sender, text, now=None):
@@ -73,9 +74,12 @@ class MemorySkill:
         now = now if now is not None else time.time()
         folder = os.path.join(self.journal_dir, _safe(sender))
         os.makedirs(folder, exist_ok=True)
-        path = os.path.join(folder, time.strftime("%Y-%m-%d", time.localtime(now)) + ".md")
-        line = "%s %s\n" % (time.strftime("%H:%M", time.localtime(now)),
-                            " ".join(text.split()))
+        path = os.path.join(
+            folder, time.strftime("%Y-%m-%d", time.localtime(now)) + ".md"
+        )
+        line = "{} {}\n".format(
+            time.strftime("%H:%M", time.localtime(now)), " ".join(text.split())
+        )
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(line)
 
@@ -88,10 +92,10 @@ class MemorySkill:
         for day in sorted(os.listdir(folder), reverse=True):
             if not day.endswith(".md"):
                 continue
-            with open(os.path.join(folder, day), "r", encoding="utf-8") as fh:
+            with open(os.path.join(folder, day), encoding="utf-8") as fh:
                 for line in reversed(fh.read().splitlines()):
                     if needle in line.lower():
-                        hits.append("%s %s" % (day[:-3], line))
+                        hits.append(f"{day[:-3]} {line}")
                         if len(hits) >= MAX_RECALL:
                             return hits
         return hits
@@ -105,12 +109,12 @@ class MemorySkill:
             facts = self._facts(sender)
             facts["open"].append(text)
             self._save()
-            return "Remembered (%d): %s" % (len(facts["open"]), text)
+            return f"Remembered ({len(facts['open'])}): {text}"
         if command == "/memory":
             facts = self._facts(sender)["open"]
             if not facts:
                 return "I have no remembered facts yet. Add one with /remember <fact>."
-            return "\n".join("%d. %s" % (i + 1, t) for i, t in enumerate(facts))
+            return "\n".join(f"{i + 1}. {t}" for i, t in enumerate(facts))
         if command == "/forget":
             facts = self._facts(sender)
             try:
@@ -119,11 +123,13 @@ class MemorySkill:
                 return "No fact with that number. /memory shows them."
             facts["archived"].append(item)
             self._save()
-            return "Forgotten: %s (kept in archive)" % item
+            return f"Forgotten: {item} (kept in archive)"
         if command == "/recall":
             if not self.journal_dir:
-                return ("The journal is off. Set skills.memory.journal to true "
-                        "in behavior.json to keep a daily log you can search.")
+                return (
+                    "The journal is off. Set skills.memory.journal to true "
+                    "in behavior.json to keep a daily log you can search."
+                )
             word = payload.strip()
             if not word:
                 return "Usage: /recall <word>"
