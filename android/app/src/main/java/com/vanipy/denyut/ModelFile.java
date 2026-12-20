@@ -9,7 +9,7 @@ import java.security.MessageDigest;
 
 /**
  * File-only model import, not a downloader. Caller owns user consent, the selected stream and
- * app-private destination. Explicit 2.59 GB copy, plus temporary space: never auto-import, never
+ * app-private destination. Explicit 304 MB copy, plus temporary space: never auto-import, never
  * run on the UI thread.
  */
 public final class ModelFile {
@@ -38,7 +38,7 @@ public final class ModelFile {
     verify(file, EXPECTED_BYTES, EXPECTED_SHA256);
   }
 
-  // Package-only: the real model is 2.59 GB and is not in the repository, so the size and hash a
+  // Package-only: the real model is 304 MB and is not in the repository, so the size and hash a
   // check is made against can be handed in. Production callers use the public one above.
   static void verify(File file, long expectedBytes, String expectedHash) throws Exception {
     if (!file.isFile() || file.length() != expectedBytes)

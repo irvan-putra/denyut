@@ -69,10 +69,10 @@ public final class LocalModelControls {
     choose.setOnClickListener(
         v ->
             new AlertDialog.Builder(activity)
-                .setTitle("Import 2.59 GB model file?")
+                .setTitle("Import 304 MB model file?")
                 .setMessage(
-                    "Choose the generic gemma-4-E2B-it.litertlm file you downloaded separately."
-                        + " This app will not download it. Import copies 2.59 GB into private app"
+                    "Choose the gemma3-270m-it-q8.litertlm file you downloaded separately."
+                        + " This app will not download it. Import copies 304 MB into private app"
                         + " storage and checks its SHA-256. Keep at least that much extra space"
                         + " plus headroom. No file is sent to a cloud model. Model remains unloaded"
                         + " until you tap Load.")
