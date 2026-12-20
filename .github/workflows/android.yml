@@ -69,63 +69,48 @@ jobs:
         run: |
           python3 - <<'PROBE'
           import glob
-          import struct
+          import re
           import xml.etree.ElementTree as ET
 
-
-          def read_utf(b, i):
-              n = struct.unpack_from(">H", b, i)[0]
-              i += 2
-              return b[i : i + n].decode("utf-8", "replace"), i + n
-
-
-          def read_varint(b, i):
-              value = 0
-              shift = 0
-              while True:
-                  c = b[i]
-                  i += 1
-                  value |= (c & 0x7F) << shift
-                  if not c & 0x80:
-                      return value, i
-                  shift += 7
-
-
+          pattern = re.compile(rb"com/vanipy/denyut/[A-Za-z0-9_$/]+")
+          model = re.compile(rb"com/vanipy/denyut/ModelFile[A-Za-z0-9_$/]*")
           for path in sorted(
               glob.glob(
                   "android/app/build/outputs/unit_test_code_coverage/debugUnitTest/*.exec"
               )
           ):
               data = open(path, "rb").read()
-              seen = set()
-              print(path, "bytes", len(data))
-              # magic (2 bytes) then format version (2 bytes), then the blocks.
-              i = 4
-              while i < len(data):
-                  block = data[i]
-                  i += 1
-                  if block == 0x01:
-                      session, i = read_utf(data, i)
-                      i += 16
-                  elif block == 0x10:
-                      class_id = data[i : i + 8].hex()
-                      i += 8
-                      name, i = read_utf(data, i)
-                      seen.add(name)
-                      size, i = read_varint(data, i)
-                      bits = data[i : i + size]
-                      i += size
-                      if "ModelFile" in name:
-                          setbits = sum(bin(x).count("1") for x in bits)
-                          print("  ", class_id, name, "probes", size * 8, "set", setbits)
-                  else:
-                      print("  unknown block", hex(block), "at", i - 1)
-                      break
-          print("classes in exec:", len(seen), sorted(seen)[:5])
+              names = {m.group() for m in pattern.finditer(data)}
+              print(path, "bytes", len(data), "classes named", len(names))
+              print("first bytes", data[:8].hex())
+              for hit in model.finditer(data):
+                  i = hit.end()
+                  size = 0
+                  shift = 0
+                  while i < len(data):
+                      c = data[i]
+                      i += 1
+                      size |= (c & 0x7F) << shift
+                      if not c & 0x80:
+                          break
+                      shift += 7
+                  bits = data[i : i + size]
+                  print(
+                      "  ",
+                      hit.group().decode(),
+                      "probes",
+                      size * 8,
+                      "set",
+                      sum(bin(x).count("1") for x in bits),
+                  )
           report = "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
           for cls in ET.parse(report).getroot().iter("class"):
               if cls.get("name", "").endswith("ModelFile"):
-                  print("report", cls.get("name"), [(c.get("type"), c.get("missed"), c.get("covered")) for c in cls])
+                  print(
+                      "report",
+                      cls.get("name"),
+                      [(c.get("type"), c.get("missed"), c.get("covered")) for c in cls],
+                  )
           PROBE
       - name: Upload widget snapshots
         uses: actions/upload-artifact@v4
