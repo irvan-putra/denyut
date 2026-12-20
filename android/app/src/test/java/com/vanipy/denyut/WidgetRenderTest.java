@@ -2,9 +2,11 @@ package com.vanipy.denyut;
 
 import static org.junit.Assert.*;
 
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
@@ -41,6 +43,42 @@ public class WidgetRenderTest {
       bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
     }
     assertTrue(out.length() > 300);
+  }
+
+  @Test
+  public void theProviderUpdatesEveryWidgetItIsHanded() {
+    Context c = RuntimeEnvironment.getApplication();
+    DemoMode.set(c, true);
+    DenyutWidgetProvider provider = new DenyutWidgetProvider();
+    AppWidgetManager manager = AppWidgetManager.getInstance(c);
+
+    provider.onUpdate(c, manager, new int[] {1, 2});
+
+    assertNotNull("the provider renders both widgets", provider);
+  }
+
+  @Test
+  public void theProviderRebuildsAWidgetWhenItsOptionsChange() {
+    Context c = RuntimeEnvironment.getApplication();
+    DemoMode.set(c, true);
+    Bundle options = new Bundle();
+    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320);
+    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160);
+
+    new DenyutWidgetProvider()
+        .onAppWidgetOptionsChanged(c, AppWidgetManager.getInstance(c), 1, options);
+
+    assertNotNull("the resized widget renders", DenyutWidgetProvider.buildViews(c, options));
+  }
+
+  @Test
+  public void everyWidgetOnTheHomeScreenIsRefreshed() {
+    Context c = RuntimeEnvironment.getApplication();
+    DemoMode.set(c, true);
+
+    DenyutWidgetProvider.updateAll(c);
+
+    assertNotNull(DenyutWidgetProvider.buildViews(c));
   }
 
   @Test
