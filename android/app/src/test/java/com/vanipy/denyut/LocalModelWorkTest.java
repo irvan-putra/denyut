@@ -1,6 +1,7 @@
 package com.vanipy.denyut;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -17,6 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -268,14 +270,20 @@ public class LocalModelWorkTest {
   }
 
   @Test
-  public void anImportOfAFileThatIsTheRightSizeReadsThePickedStream() throws Exception {
+  public void anImportOfAFileThatIsTheRightSizeReadsItThroughModelFile() throws Exception {
     byte[] payload = {1, 2, 3};
     AtomicInteger reads = new AtomicInteger();
+    AtomicReference<String> reader = new AtomicReference<>();
     InputStream stream =
         new ByteArrayInputStream(payload) {
           @Override
           public synchronized int read(byte[] buffer, int offset, int length) {
             reads.incrementAndGet();
+            for (StackTraceElement frame : new Throwable().getStackTrace()) {
+              if (frame.getClassName().endsWith("ModelFile")) {
+                reader.compareAndSet(null, frame.toString());
+              }
+            }
             return super.read(buffer, offset, length);
           }
         };
@@ -289,6 +297,9 @@ public class LocalModelWorkTest {
     assertTrue(
         "the import reads what the picker handed it; it reported: " + LocalModelWork.status(),
         reads.get() > 0);
+    assertNotNull(
+        "the read came from the copy in ModelFile; it reported: " + LocalModelWork.status(),
+        reader.get());
   }
 
   @Test
