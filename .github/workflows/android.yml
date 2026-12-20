@@ -81,6 +81,20 @@ jobs:
           python3 android/tools/coverage-summary.py
           python3 android/tools/coverage-missed.py
           python3 android/tools/coverage-missed.py android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml ModelFile.java
+      # The report and two passing tests disagree about four lines of ModelFile. This prints the
+      # compiled line table so the disagreement can be read instead of argued about.
+      - name: Line table of the ModelFile the tests load
+        if: always()
+        timeout-minutes: 5
+        run: |
+          set -eu
+          jar="android/app/build/intermediates/runtime_app_classes_jar/debug/bundleDebugClassesToRuntimeJar/classes.jar"
+          work="$RUNNER_TEMP/linetable"
+          rm -rf "$work" && mkdir -p "$work" && cd "$work"
+          unzip -q -o "$GITHUB_WORKSPACE/$jar" "com/vanipy/denyut/ModelFile*.class"
+          for class in com/vanipy/denyut/ModelFile.class; do
+            javap -p -l -classpath . "${class%.class}" | sed -n '1,140p'
+          done
       - name: Upload widget snapshots
         uses: actions/upload-artifact@v4
         with:
