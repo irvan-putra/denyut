@@ -132,7 +132,6 @@ public class LocalModelWorkTest {
         LocalModelWork.status().contains("Load failed. Commands still work."));
   }
 
-
   private static File temporaryDirectory() throws IOException {
     File dir = File.createTempFile("import", "");
     assertTrue(dir.delete());
