@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import android.net.Uri;
+import com.google.ai.edge.litertlm.ConversationConfig;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -103,6 +104,35 @@ public class LocalModelWorkTest {
     awaitIdle();
 
     assertTrue(LocalModelWork.status().contains("Unloaded. Imported file remains on disk."));
+  }
+
+  @Test
+  public void anUnloadThatFailsSaysTheModelIsBusy() throws Exception {
+    LocalGemma.initialize(
+        () ->
+            new LocalGemma.EngineHandle() {
+              @Override
+              public void initialize() {}
+
+              @Override
+              public String send(ConversationConfig config, String text) {
+                return "";
+              }
+
+              @Override
+              public void close() {
+                throw new IllegalStateException("generation in progress");
+              }
+            });
+    LocalModelWork.useForTest(true, worker(), null);
+
+    LocalModelWork.unload();
+    awaitIdle();
+
+    assertTrue(
+        "the busy answer is reported, not thrown at the screen",
+        LocalModelWork.status()
+            .contains("Model is busy; wait for generation and try Unload again."));
   }
 
   @Test
