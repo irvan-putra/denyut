@@ -251,6 +251,22 @@ public class LocalModelWorkTest {
     assertFalse("the abandoned partial import is gone", stale.exists());
   }
 
+  /**
+   * The import refuses to start when the free space does not cover the expected file plus 256 MiB.
+   * This states what the sandbox offers, so a test that means to reach the copy knows the space
+   * check cannot be what stopped it.
+   */
+  @Test
+  public void theTestSandboxHasRoomForASmallImport() {
+    File directory = new File(app().getFilesDir(), "local-model");
+    assertTrue(directory.isDirectory() || directory.mkdirs());
+    long needed = 3L + 256L * 1024 * 1024;
+
+    assertTrue(
+        "usable space in the sandbox: " + directory.getUsableSpace() + ", needed: " + needed,
+        directory.getUsableSpace() >= needed);
+  }
+
   @Test
   public void anImportOfAFileThatIsTheRightSizeReadsThePickedStream() throws Exception {
     byte[] payload = {1, 2, 3};
