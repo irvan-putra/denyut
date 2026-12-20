@@ -12,10 +12,6 @@ work = (
     ROOT / "android/app/src/main/java/com/vanipy/denyut/LocalModelWork.java"
 ).read_text()
 checks = {
-    "LocalGemma activation gate": (
-        gemma,
-        r"private\s+static\s+final\s+boolean\s+ACTIVATION_REVIEWED\s*=\s*true\s*;",
-    ),
     "LocalModelWork activation gate": (
         work,
         r"public\s+static\s+boolean\s+activationAllowed\s*\(\s*\)\s*\{\s*return\s+true\s*;\s*\}",
@@ -27,6 +23,12 @@ checks = {
         r"return\s+replacement\s*!=\s*null\s*\?\s*replacement\s*:\s*activationAllowed\s*\(\s*\)",
     ),
 }
+# The LocalGemma gate is gone: the model is chosen and the load is proved on a device, so there is
+# no boolean to pin there any more. Its absence is the invariant.
+if "ACTIVATION_REVIEWED" in gemma:
+    raise SystemExit("FAIL: LocalGemma has no activation gate left")
+print("PASS: LocalGemma has no activation gate left")
+
 for name, (source, pattern) in checks.items():
     if not re.search(pattern, source):
         raise SystemExit(f"FAIL: {name} is missing or not at its recorded value")

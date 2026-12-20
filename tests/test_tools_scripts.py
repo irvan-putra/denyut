@@ -28,11 +28,11 @@ def test_the_gemma_gates_pass_on_this_repository(monkeypatch, capsys):
     except SystemExit as stop:
         assert stop.code in (0, None)
     out = capsys.readouterr().out
-    assert "PASS: LocalGemma activation gate" in out
+    assert "PASS: LocalGemma has no activation gate left" in out
     assert "PASS: LocalModelWork activation gate" in out
 
 
-def test_a_gate_that_is_no_longer_false_fails_the_check(tmp_path, monkeypatch):
+def test_a_gate_that_no_longer_matches_fails_the_check(tmp_path, monkeypatch):
     pkg = tmp_path / "android/app/src/main/java/com/vanipy/denyut"
     pkg.mkdir(parents=True)
     (pkg / "LocalGemma.java").write_text(
@@ -48,7 +48,7 @@ def test_a_gate_that_is_no_longer_false_fails_the_check(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", [str(script)])
     with pytest.raises(SystemExit) as stop:
         runpy.run_path(str(script), run_name="__main__")
-    assert "LocalGemma activation gate" in str(stop.value.code)
+    assert "LocalGemma has no activation gate left" in str(stop.value.code)
 
 
 def make_wheel(binary):
@@ -92,7 +92,7 @@ def test_the_repository_gate_script_fails_when_a_gate_is_not_false(monkeypatch, 
     monkeypatch.setattr(pathlib.Path, "read_text", lambda self, *a, **k: "class X {}")
     with pytest.raises(SystemExit) as stop:
         runpy.run_path(GATES, run_name="__main__")
-    assert "LocalGemma activation gate" in str(stop.value.code)
+    assert "LocalGemma has no activation gate left" in str(stop.value.code)
 
 
 def test_running_the_fetch_script_writes_the_binary(tmp_path, monkeypatch):

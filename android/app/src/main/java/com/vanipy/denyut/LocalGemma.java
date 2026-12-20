@@ -20,13 +20,6 @@ public final class LocalGemma {
   private static final ReentrantLock LOCK = new ReentrantLock();
   private static EngineHandle engine;
 
-  /**
-   * Open since 2026-12-20: the model is chosen (a 304 MB Gemma 3 270M, see ModelFile), and the load
-   * that this guards - verify, build the engine, answer, unload - was run on an emulator in the
-   * android-test job before it was opened. What it guarded was a path nobody had ever executed.
-   */
-  private static final boolean ACTIVATION_REVIEWED = true;
-
   private static volatile String state = "unloaded";
   private static final int MAX_INPUT_CHARS = 1500;
 
@@ -38,16 +31,13 @@ public final class LocalGemma {
 
   /** path must be the app-private, verified ModelFile destination. Not a URI/URL. */
   public static void load(String modelPath, String cachePath) throws Exception {
-    if (!ACTIVATION_REVIEWED)
-      throw new IllegalStateException(
-          "Local activation is gated pending owner UI and runtime review");
     File file = new File(modelPath);
     File cache = new File(cachePath);
     loadVerified(file, cache, ModelFile::verify, () -> LitertEngine.forModel(file, cache));
   }
 
   /**
-   * The load once the gate is open: verify the file, make the cache, build the engine. Package
+   * The load itself: verify the file, make the cache, build the engine. Package
    * private because the real file is 2.59 GB and the real engine needs a native runtime, so this is
    * the only way the work behind the gate is ever measured.
    */
