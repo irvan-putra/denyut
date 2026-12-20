@@ -99,7 +99,8 @@ jobs:
               data = open(path, "rb").read()
               seen = set()
               print(path, "bytes", len(data))
-              i = 2
+              # magic (2 bytes) then format version (2 bytes), then the blocks.
+              i = 4
               while i < len(data):
                   block = data[i]
                   i += 1
