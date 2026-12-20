@@ -177,25 +177,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: |
-            set -euo pipefail
-            MODEL_BYTES="${MODEL_BYTES:-}"
-            MODEL_SHA256="${MODEL_SHA256:-}"
-            cd android
-            ./gradlew --no-daemon installDebug
-            if [ -n "${MODEL_BYTES:-}" ]; then
-              adb push ~/.cache/denyut/models/model.litertlm /data/local/tmp/model.litertlm
-              adb shell run-as com.vanipy.denyut mkdir -p files
-              adb shell run-as com.vanipy.denyut cp /data/local/tmp/model.litertlm files/model.litertlm
-              adb shell run-as com.vanipy.denyut ls -l files/model.litertlm
-              adb shell df -h /data | tail -1
-            fi
-            start=$(date +%s)
-            ./gradlew --no-daemon connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.modelFile=/data/data/com.vanipy.denyut/files/model.litertlm \
-              -Pandroid.testInstrumentationRunnerArguments.modelBytes="$MODEL_BYTES" \
-              -Pandroid.testInstrumentationRunnerArguments.modelSha256="$MODEL_SHA256"
-            echo "instrumented seconds: $(( $(date +%s) - start ))"
+          script: bash .github/scripts/model-load-test.sh
 
   chat-test:
     timeout-minutes: 45
