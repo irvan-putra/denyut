@@ -1,10 +1,13 @@
 package com.vanipy.denyut;
 
 import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
@@ -51,6 +54,33 @@ public class WidgetRenderTest {
     DenyutWidgetProvider.updateAll(c);
 
     assertNotNull(DenyutWidgetProvider.buildViews(c));
+  }
+
+  @Test
+  public void theProviderUpdatesEveryWidgetItIsHanded() {
+    Context c = RuntimeEnvironment.getApplication();
+    DemoMode.set(c, true);
+    AppWidgetManager manager = AppWidgetManager.getInstance(c);
+    shadowOf(manager).createWidget(DenyutWidgetProvider.class, 1, new int[] {320, 160});
+
+    new DenyutWidgetProvider().onUpdate(c, manager, new int[] {1});
+
+    assertNotNull(DenyutWidgetProvider.buildViews(c));
+  }
+
+  @Test
+  public void theProviderRebuildsAWidgetWhenItsOptionsChange() {
+    Context c = RuntimeEnvironment.getApplication();
+    DemoMode.set(c, true);
+    AppWidgetManager manager = AppWidgetManager.getInstance(c);
+    shadowOf(manager).createWidget(DenyutWidgetProvider.class, 2, new int[] {320, 160});
+    Bundle options = new Bundle();
+    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320);
+    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160);
+
+    new DenyutWidgetProvider().onAppWidgetOptionsChanged(c, manager, 2, options);
+
+    assertNotNull(DenyutWidgetProvider.buildViews(c, options));
   }
 
   @Test
