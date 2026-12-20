@@ -36,7 +36,7 @@ public final class LocalGemma {
           "Local activation is gated pending owner UI and runtime review");
     File file = new File(modelPath);
     File cache = new File(cachePath);
-    loadVerified(file, cache, ModelFile::verify, () -> litert(file, cache));
+    loadVerified(file, cache, ModelFile::verify, () -> LitertEngine.forModel(file, cache));
   }
 
   /**
@@ -85,25 +85,25 @@ public final class LocalGemma {
     void close();
   }
 
-  /** The engine as a device builds it. The only place the runtime is constructed. */
-  private static EngineHandle litert(File model, File cache) throws Exception {
-    return new LitertEngine(
-        new EngineConfig(
-            model.getCanonicalPath(),
-            new Backend.CPU(2, null),
-            null,
-            null,
-            1024,
-            null,
-            cache.getCanonicalPath()));
-  }
-
   /** LitertLM's engine, wrapped so the app owns the shape it drives. */
   static final class LitertEngine implements EngineHandle {
     private final Engine engine;
 
     LitertEngine(EngineConfig config) {
       engine = new Engine(config);
+    }
+
+    /** The engine as a device builds it: the only place the runtime is configured. */
+    static LitertEngine forModel(File model, File cache) throws Exception {
+      return new LitertEngine(
+          new EngineConfig(
+              model.getCanonicalPath(),
+              new Backend.CPU(2, null),
+              null,
+              null,
+              1024,
+              null,
+              cache.getCanonicalPath()));
     }
 
     @Override
