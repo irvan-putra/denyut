@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
                             .setPositiveButton("Close", null)
                             .show();
                       } else {
-                        showNoticePage(loadedPages, 0);
+                        showNoticePage(loadedPages);
                       }
                     }
                   });
@@ -165,8 +165,11 @@ public class MainActivity extends Activity {
         .start();
   }
 
-  private void showNoticePage(List<String> pages, int initialPage) {
-    final int[] current = {initialPage};
+  // Package-private so the pager can be driven from a test with a short page list: the real
+  // notices are one 2 MB asset of a few hundred pages, and clicking through all of them proves
+  // nothing the three-page walk below does not.
+  void showNoticePage(List<String> pages) {
+    final NoticePager pager = new NoticePager(pages.size());
     TextView pageNumber = new TextView(this);
     TextView text = new TextView(this);
     text.setTextSize(13);
@@ -197,37 +200,33 @@ public class MainActivity extends Activity {
               .getButton(AlertDialog.BUTTON_NEUTRAL)
               .setOnClickListener(
                   v -> {
-                    if (current[0] > 0) {
-                      current[0]--;
-                      renderNoticePage(pages, current[0], pageNumber, text, scroll, dialog);
-                    }
+                    pager.previous();
+                    renderNoticePage(pages, pager, pageNumber, text, scroll, dialog);
                   });
           dialog
               .getButton(AlertDialog.BUTTON_NEGATIVE)
               .setOnClickListener(
                   v -> {
-                    if (current[0] + 1 < pages.size()) {
-                      current[0]++;
-                      renderNoticePage(pages, current[0], pageNumber, text, scroll, dialog);
-                    }
+                    pager.next();
+                    renderNoticePage(pages, pager, pageNumber, text, scroll, dialog);
                   });
-          renderNoticePage(pages, current[0], pageNumber, text, scroll, dialog);
+          renderNoticePage(pages, pager, pageNumber, text, scroll, dialog);
         });
     dialog.show();
   }
 
   private void renderNoticePage(
       List<String> pages,
-      int index,
+      NoticePager pager,
       TextView pageNumber,
       TextView text,
       ScrollView scroll,
       AlertDialog dialog) {
-    pageNumber.setText("Page " + (index + 1) + " of " + pages.size());
-    text.setText(pages.get(index));
+    pageNumber.setText("Page " + (pager.index() + 1) + " of " + pager.count());
+    text.setText(pages.get(pager.index()));
     scroll.scrollTo(0, 0);
-    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(index > 0);
-    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(index + 1 < pages.size());
+    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(pager.hasPrevious());
+    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(pager.hasNext());
   }
 
   @Override

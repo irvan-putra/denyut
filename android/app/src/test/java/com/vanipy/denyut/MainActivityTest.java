@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -213,14 +214,30 @@ public class MainActivityTest {
   }
 
   @Test
-  public void theNoticesButtonPagesThroughTheBundledLicences() throws Exception {
+  public void theNoticesButtonOpensTheBundledLicences() throws Exception {
     MainActivity activity = build();
     buttonStartingWith(activity, "Third-party licenses").performClick();
+    AlertDialog dialog = awaitPager();
+    assertTrue(dialog.isShowing());
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+  }
+
+  /**
+   * The bundled notices are one 2 MB asset of a few hundred pages, so the pager is driven here
+   * with a short list: the rule under test is where the buttons may move, not how many pages the
+   * licence text happens to need.
+   */
+  @Test
+  public void theNoticesPagerMovesOnlyWhereThereIsAPage() throws Exception {
+    MainActivity activity = build();
+    activity.showNoticePage(Arrays.asList("first page", "second page", "third page"));
     AlertDialog dialog = awaitPager();
     assertTrue(dialog.isShowing());
 
     Button next = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
     Button previous = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+    assertFalse("the first page has no previous", previous.isEnabled());
     assertTrue(next.isEnabled());
 
     // On the first page Previous has nowhere to go: the page does not change.
@@ -232,10 +249,8 @@ public class MainActivityTest {
     shadowOf(Looper.getMainLooper()).idle();
     assertTrue(previous.isEnabled());
 
-    while (next.isEnabled()) {
-      next.performClick();
-      shadowOf(Looper.getMainLooper()).idle();
-    }
+    next.performClick();
+    shadowOf(Looper.getMainLooper()).idle();
     assertFalse("the last page has no next", next.isEnabled());
 
     previous.performClick();
