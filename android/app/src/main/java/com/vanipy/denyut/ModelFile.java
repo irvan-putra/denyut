@@ -1,6 +1,5 @@
 package com.vanipy.denyut;
 
-import android.system.Os;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -25,10 +24,16 @@ public final class ModelFile {
   private ModelFile() {}
 
   public static void verify(File file) throws Exception {
-    if (!file.isFile() || file.length() != EXPECTED_BYTES)
+    verify(file, EXPECTED_BYTES, EXPECTED_SHA256);
+  }
+
+  // Package-only: the real model is 2.59 GB and is not in the repository, so the size and hash a
+  // check is made against can be handed in. Production callers use the public one above.
+  static void verify(File file, long expectedBytes, String expectedHash) throws Exception {
+    if (!file.isFile() || file.length() != expectedBytes)
       throw new IOException("Unexpected model size");
     try (InputStream in = new FileInputStream(file)) {
-      if (!EXPECTED_SHA256.equals(digest(in, null, null, EXPECTED_BYTES)))
+      if (!expectedHash.equals(digest(in, null, null, expectedBytes)))
         throw new IOException("Model integrity check failed");
     }
   }
@@ -45,12 +50,13 @@ public final class ModelFile {
   public static void importSelected(InputStream source, File destination, Progress progress)
       throws Exception {
     importChecked(
-        source,
-        destination,
-        progress,
-        EXPECTED_BYTES,
-        EXPECTED_SHA256,
-        (temporary, target) -> Os.rename(temporary.getAbsolutePath(), target.getAbsolutePath()));
+        source, destination, progress, EXPECTED_BYTES, EXPECTED_SHA256, ModelFile::moveIntoPlace);
+  }
+
+  // A rename on the same filesystem, which is what the import needs: the destination is either
+  // the old good file or the new verified one, never a half-written one.
+  static void moveIntoPlace(File temporary, File target) throws IOException {
+    if (!temporary.renameTo(target)) throw new IOException("Could not move the imported model");
   }
 
   interface Renamer {
