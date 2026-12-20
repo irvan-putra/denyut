@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Runs the instrumented tests on the emulator, with a real model file when one was fetched.
 #
-# The emulator action runs each line of its script separately, so this lives in a file: a `cd` or
-# a variable set on one line would not survive to the next.
+# The emulator action runs each line of its script in its own shell, so the whole job lives in this
+# file: a `cd` or a variable set on one line would not survive to the next.
 set -euo pipefail
 
-cd "$(dirname "$0")/../.."
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+model="$HOME/.cache/denyut/models/model.litertlm"
+
+cd "$root/android"
 ./gradlew --no-daemon installDebug
 
-model="$HOME/.cache/denyut/models/model.litertlm"
 if [ -n "${MODEL_BYTES:-}" ] && [ -f "$model" ]; then
   adb push "$model" /data/local/tmp/model.litertlm
   adb shell run-as com.vanipy.denyut mkdir -p files
@@ -19,7 +21,6 @@ if [ -n "${MODEL_BYTES:-}" ] && [ -f "$model" ]; then
 fi
 
 start=$(date +%s)
-cd android
 ./gradlew --no-daemon connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.modelFile=/data/data/com.vanipy.denyut/files/model.litertlm \
   -Pandroid.testInstrumentationRunnerArguments.modelBytes="${MODEL_BYTES:-}" \
