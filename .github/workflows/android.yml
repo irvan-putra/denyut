@@ -57,6 +57,24 @@ jobs:
       - name: Debug APK
         timeout-minutes: 25
         run: cd android && ./gradlew --no-daemon :app:assembleDebug
+      # A gate you have not seen fail is not a gate. This runs the verification that will one day
+      # be the check, and prints what it says today, without failing the build on it: the gate is
+      # not wired until the uncovered set is decided.
+      - name: Run the coverage gate and show its verdict
+        if: always()
+        timeout-minutes: 15
+        run: |
+          set +e
+          cd android
+          ./gradlew --no-daemon :app:jacocoTestCoverageVerification > "$RUNNER_TEMP/gate.log" 2>&1
+          status=$?
+          echo "gate exit: $status"
+          grep -E "Rule violated|lines covered ratio|branches covered ratio" "$RUNNER_TEMP/gate.log" | head -10
+          if [ "$status" -eq 0 ]; then
+            echo "the gate passed"
+          else
+            echo "the gate failed, as it should while lines are uncovered"
+          fi
       - name: Coverage by class
         if: always()
         run: |
