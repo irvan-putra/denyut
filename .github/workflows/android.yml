@@ -97,6 +97,7 @@ jobs:
               )
           ):
               data = open(path, "rb").read()
+              seen = set()
               print(path, "bytes", len(data))
               i = 2
               while i < len(data):
@@ -109,6 +110,7 @@ jobs:
                       class_id = data[i : i + 8].hex()
                       i += 8
                       name, i = read_utf(data, i)
+                      seen.add(name)
                       size, i = read_varint(data, i)
                       bits = data[i : i + size]
                       i += size
@@ -118,6 +120,7 @@ jobs:
                   else:
                       print("  unknown block", hex(block), "at", i - 1)
                       break
+          print("classes in exec:", len(seen), sorted(seen)[:5])
           report = "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
           for cls in ET.parse(report).getroot().iter("class"):
               if cls.get("name", "").endswith("ModelFile"):
