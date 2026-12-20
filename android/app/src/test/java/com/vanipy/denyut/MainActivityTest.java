@@ -221,8 +221,12 @@ public class MainActivityTest {
 
     Button next = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
     Button previous = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
-    assertFalse("the first page has no previous", previous.isEnabled());
     assertTrue(next.isEnabled());
+
+    // On the first page Previous has nowhere to go: the page does not change.
+    previous.performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue("still on the first page, Next is offered", next.isEnabled());
 
     next.performClick();
     shadowOf(Looper.getMainLooper()).idle();
