@@ -12,8 +12,26 @@ import xml.etree.ElementTree as ET
 DEFAULT = "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
 
 
+def dump(path, wanted):
+    """Print every line element of one source file, covered or not."""
+    root = ET.parse(path).getroot()
+    for package in root.findall("package"):
+        for found in package.findall("sourcefile"):
+            if found.get("name") != wanted:
+                continue
+            for line in found.findall("line"):
+                print(
+                    f"  line {line.get('nr')}: "
+                    f"mi={line.get('mi')} ci={line.get('ci')} "
+                    f"mb={line.get('mb')} cb={line.get('cb')}"
+                )
+    return 0
+
+
 def main(argv):
     path = argv[1] if len(argv) > 1 else DEFAULT
+    if len(argv) > 2:
+        return dump(path, argv[2])
     try:
         root = ET.parse(path).getroot()
     except FileNotFoundError:
