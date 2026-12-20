@@ -96,6 +96,17 @@ public class MainActivityTest {
     throw new AssertionError("no button starting with " + prefix);
   }
 
+  /** The notices are read on a worker thread, so the dialog arrives a moment later. */
+  private static AlertDialog awaitDialog() throws Exception {
+    for (int i = 0; i < 100; i++) {
+      shadowOf(Looper.getMainLooper()).idle();
+      AlertDialog dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+      if (dialog != null) return dialog;
+      Thread.sleep(20);
+    }
+    throw new AssertionError("no dialog opened");
+  }
+
   private static TextView status(MainActivity activity) {
     ViewGroup content = activity.findViewById(android.R.id.content);
     return (TextView) ((ViewGroup) ((ViewGroup) content.getChildAt(0)).getChildAt(0)).getChildAt(0);
@@ -196,12 +207,10 @@ public class MainActivityTest {
   }
 
   @Test
-  public void theNoticesButtonPagesThroughTheBundledLicences() {
+  public void theNoticesButtonPagesThroughTheBundledLicences() throws Exception {
     MainActivity activity = build();
     buttonStartingWith(activity, "Third-party licenses").performClick();
-    shadowOf(Looper.getMainLooper()).idle();
-    AlertDialog dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-    assertNotNull(dialog);
+    AlertDialog dialog = awaitDialog();
     assertTrue(dialog.isShowing());
 
     Button next = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
@@ -221,13 +230,12 @@ public class MainActivityTest {
   }
 
   @Test
-  public void aSecondNoticesTapWhileLoadingIsIgnored() {
+  public void aSecondNoticesTapWhileLoadingIsIgnored() throws Exception {
     MainActivity activity = build();
     Button notices = buttonStartingWith(activity, "Third-party licenses");
     notices.performClick();
     notices.performClick();
-    shadowOf(Looper.getMainLooper()).idle();
-    assertNotNull(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog());
+    assertNotNull(awaitDialog());
   }
 
   @Test
