@@ -18,10 +18,10 @@ public final class ModelFile {
    * repository revision 9d2093270fb5aa49a986b49b5779d763dde7b630.
    *
    * <p>Both numbers were measured, not copied: the size matches the Hub's metadata for that
-   * revision and the hash is of the bytes that arrived, taken by the CI job on 2026-12-20
-   * (run 50595859820) and by the emulator test that loaded the same file. See
-   * docs/model-delivery.md for how a size and hash are established, and change these only with a
-   * download that proves the new ones.
+   * revision and the hash is of the bytes that arrived, taken by the CI job on 2026-12-20 (run
+   * 50595859820) and by the emulator test that loaded the same file. See docs/model-delivery.md for
+   * how a size and hash are established, and change these only with a download that proves the new
+   * ones.
    */
   public static final long EXPECTED_BYTES = 304005120L;
   public static final String EXPECTED_SHA256 =
