@@ -109,6 +109,30 @@ public class LocalModelControlsTest {
   }
 
   @Test
+  public void theLoadControlNeedsAnImportedFileEvenWithTheGateOpen() {
+    LocalModelWork.useForTest(true, null, null);
+    try {
+      controls.detach();
+      controls.attach();
+      settle();
+
+      assertFalse(button("Load local model").isEnabled());
+    } finally {
+      LocalModelWork.useForTest(null, null, null);
+    }
+  }
+
+  @Test
+  public void aRevokeThatCannotAskPythonIsSwallowed() throws Exception {
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          throw new IllegalStateException("interpreter is gone");
+        });
+    button("Revoke model owner access").performClick();
+    Thread.sleep(100);
+  }
+
+  @Test
   public void theOwnerPickerListsTheContactsPythonOffers() throws Exception {
     button("Select existing verified owner contact").performClick();
     AlertDialog dialog = awaitDialogWithItems();

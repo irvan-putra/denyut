@@ -2,6 +2,7 @@ package com.vanipy.denyut;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -100,6 +101,26 @@ public class BotServiceTest {
     Thread.sleep(100);
     assertEquals(1, calls.stream().filter("android_bot.serve"::equals).count());
     serving.countDown();
+  }
+
+  @Test
+  public void aServeThatFailsDoesNotTakeTheServiceDown() throws Exception {
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          throw new IllegalStateException("interpreter is gone");
+        });
+    nativeBinary(true);
+    BotService service = Robolectric.buildService(BotService.class).create().get();
+    assertEquals(BotService.START_STICKY, service.onStartCommand(null, 0, 0));
+    Thread.sleep(100);
+    service.onDestroy();
+  }
+
+  @Test
+  public void onBindHasNoBinder() {
+    BotService service = Robolectric.buildService(BotService.class).create().get();
+
+    assertNull(service.onBind(null));
   }
 
   @Test

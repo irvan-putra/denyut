@@ -17,6 +17,11 @@ final class PythonBridge {
   /** Stands in for the interpreter in a unit test: same module, attribute and arguments. */
   interface Stand {
     String call(String module, String attr, Object... args) throws Exception;
+
+    /** Whether the interpreter the stand models is up. A stand is up unless it says otherwise. */
+    default boolean started() {
+      return true;
+    }
   }
 
   private static Stand stand;
@@ -28,7 +33,7 @@ final class PythonBridge {
   }
 
   static synchronized boolean started() {
-    return stand != null || Python.isStarted();
+    return stand != null ? stand.started() : Python.isStarted();
   }
 
   static synchronized void start(Context context) {

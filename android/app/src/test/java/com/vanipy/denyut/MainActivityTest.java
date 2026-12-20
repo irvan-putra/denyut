@@ -364,6 +364,25 @@ public class MainActivityTest {
   }
 
   @Test
+  public void theAutosetupWaitGivesUpWhenPythonNeverStarts() {
+    PythonBridge.useForTest(
+        new PythonBridge.Stand() {
+          @Override
+          public String call(String module, String attr, Object... args) throws Exception {
+            throw new IllegalStateException("interpreter is not up");
+          }
+
+          @Override
+          public boolean started() {
+            return false;
+          }
+        });
+    MainActivity activity = build();
+
+    activity.ciAutosetup(1);
+  }
+
+  @Test
   public void aPickedModelFileStartsTheImport() throws Exception {
     MainActivity activity = build();
     Intent data = new Intent();
