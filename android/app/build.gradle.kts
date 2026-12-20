@@ -25,6 +25,11 @@ android {
         }
     }
 
+    defaultConfig {
+        // The instrumented tests run the engine on a device; see LitertEngineTest.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
     buildFeatures {
         // BuildConfig is needed for the DEBUG gate on the autostart hook.
         buildConfig = true
@@ -80,6 +85,8 @@ dependencies {
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1") // test-only, not in the APK
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }
 
 // Runtime API is pre-1.0. Review and rebuild on every dependency change.
@@ -142,6 +149,12 @@ val appClasses: (Project) -> FileCollection = { project ->
         .matching {
             include("com/vanipy/denyut/**")
             exclude("**/R.class", "**/R\$*.class", "**/BuildConfig.class")
+            // The one class a JVM report cannot see: LitertEngine builds LitertLM's Engine and
+            // calls its native methods, which exist only on a device. It is covered instead by
+            // android/app/src/androidTest/java/com/vanipy/denyut/LitertEngineTest, which the
+            // android-test job runs on an emulator. Named here, with its proof, rather than
+            // dropped quietly.
+            exclude("**/LocalGemma\$LitertEngine.class")
         }
 }
 

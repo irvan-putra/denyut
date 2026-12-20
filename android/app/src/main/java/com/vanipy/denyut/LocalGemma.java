@@ -99,7 +99,7 @@ public final class LocalGemma {
   }
 
   /** LitertLM's engine, wrapped so the app owns the shape it drives. */
-  private static final class LitertEngine implements EngineHandle {
+  static final class LitertEngine implements EngineHandle {
     private final Engine engine;
 
     LitertEngine(EngineConfig config) {
