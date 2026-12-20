@@ -168,7 +168,13 @@ val appClasses: (Project) -> FileCollection = { project ->
         }
 }
 
-val execFile = "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"
+// Every exec file the unit-test run leaves behind, not just the one named file: a run that forks
+// writes more than one, and a report built from only the last one shows executed code as missed.
+val execData: (Project) -> FileTree = { project ->
+    project.fileTree(project.layout.buildDirectory.dir("outputs/unit_test_code_coverage/debugUnitTest")) {
+        include("**/*.exec")
+    }
+}
 
 tasks.register<JacocoReport>("jacocoTestReport") {
     dependsOn("testDebugUnitTest")
@@ -176,7 +182,7 @@ tasks.register<JacocoReport>("jacocoTestReport") {
     sourceDirectories.setFrom(files("src/main/java"))
     // The exact file, not the build directory: pointing a task at all of `build/` makes Gradle
     // refuse the configuration because other tasks in the same run write there too.
-    executionData.setFrom(layout.buildDirectory.file(execFile))
+    executionData.setFrom(execData(project))
     reports {
         xml.required.set(true)
         html.required.set(true)
@@ -188,7 +194,7 @@ tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     dependsOn("testDebugUnitTest")
     classDirectories.setFrom(appClasses(project))
     sourceDirectories.setFrom(files("src/main/java"))
-    executionData.setFrom(layout.buildDirectory.file(execFile))
+    executionData.setFrom(execData(project))
     violationRules {
         rule {
             limit {
