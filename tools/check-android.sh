@@ -16,4 +16,4 @@ cd "$(dirname "$0")/../android"
     :app:assembleDebug
 
 # The coverage gate is the one line that is not on yet: the suite has to reach 100% first.
-echo "coverage report: app/build/reports/jacoco/jacocoTestReport/html/index.html"
+python3 ../android/tools/coverage-summary.py app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv

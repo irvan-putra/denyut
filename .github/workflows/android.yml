@@ -46,7 +46,7 @@ jobs:
         run: sh tools/check-android.sh
       - name: Coverage by class
         if: always()
-        run: python3 tools/coverage-summary.py
+        run: python3 android/tools/coverage-summary.py
       - name: Upload widget snapshots
         uses: actions/upload-artifact@v4
         with:
