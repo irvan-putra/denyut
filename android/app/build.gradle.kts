@@ -141,11 +141,12 @@ tasks.withType<Test>().configureEach {
 // manifest and resources, not written in this repo, so they are the only classes left out; every
 // hand-written class under com/vanipy/denyut is measured.
 val appClasses: (Project) -> FileCollection = { project ->
-    project.files(
-            project.tasks
-                .matching { it.name == "compileDebugJavaWithJavac" }
-                .map { (it as JavaCompile).destinationDirectory })
-        .asFileTree
+    // The jar the unit tests actually load, not the javac directory: the two can differ, and a
+    // report built from bytes the tests never ran shows executed code as missed.
+    project
+        .zipTree(
+            project.layout.buildDirectory.file(
+                "intermediates/runtime_app_classes_jar/debug/bundleDebugClassesToRuntimeJar/classes.jar"))
         .matching {
             include("com/vanipy/denyut/**")
             exclude("**/R.class", "**/R\$*.class", "**/BuildConfig.class")
@@ -168,16 +169,6 @@ val appClasses: (Project) -> FileCollection = { project ->
         }
 }
 
-// A failing test's own output is the only place a diagnostic message shows up in CI.
-tasks.withType<Test>().configureEach {
-    testLogging {
-        events("failed")
-        showStandardStreams = true
-    }
-}
-
-// Every exec file the unit-test run leaves behind, not just the one named file: a run that forks
-// writes more than one, and a report built from only the last one shows executed code as missed.
 val execData: (Project) -> FileTree = { project ->
     project.fileTree(project.layout.buildDirectory.dir("outputs/unit_test_code_coverage/debugUnitTest")) {
         include("**/*.exec")
