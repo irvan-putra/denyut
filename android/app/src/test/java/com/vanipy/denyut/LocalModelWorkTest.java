@@ -265,7 +265,7 @@ public class LocalModelWorkTest {
         };
     Uri picked = Uri.parse("content://com.vanipy.denyut.test/picked.litertlm");
     shadowOf(app().getContentResolver()).registerInputStream(picked, stream);
-    LocalModelWork.useForTest(true, worker(), payload.length);
+    LocalModelWork.useForTest(true, worker(), (long) payload.length);
 
     LocalModelWork.importSelected(app(), picked);
     awaitIdle();
