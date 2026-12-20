@@ -26,6 +26,7 @@ public final class LocalGemma {
    * android-test job before it was opened. What it guarded was a path nobody had ever executed.
    */
   private static final boolean ACTIVATION_REVIEWED = true;
+
   private static volatile String state = "unloaded";
   private static final int MAX_INPUT_CHARS = 1500;
 

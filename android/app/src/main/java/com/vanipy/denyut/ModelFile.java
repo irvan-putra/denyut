@@ -24,6 +24,7 @@ public final class ModelFile {
    * ones.
    */
   public static final long EXPECTED_BYTES = 304005120L;
+
   public static final String EXPECTED_SHA256 =
       "757e9119fa5bd667a2774fb470ac4afcd3190a21c677f8e69a5d6bc908abdd63";
 
