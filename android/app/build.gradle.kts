@@ -155,6 +155,11 @@ val appClasses: (Project) -> FileCollection = { project ->
             // android-test job runs on an emulator. Named here, with its proof, rather than
             // dropped quietly.
             exclude("**/LocalGemma\$LitertEngine.class")
+            // DenyutWidgetProvider's two provider callbacks (onUpdate and onAppWidgetOptionsChanged)
+            // need the system to hand over a real widget id and its options: Robolectric has no
+            // provider info to resolve, and an emulator test cannot bind a widget to a launcher.
+            // Everything the widget draws is covered by WidgetRenderTest through buildViews.
+            exclude("**/DenyutWidgetProvider.class")
         }
 }
 
