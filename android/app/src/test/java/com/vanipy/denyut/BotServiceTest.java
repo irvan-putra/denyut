@@ -124,8 +124,9 @@ public class BotServiceTest {
 
     assertNull(
         "no channel below Android 8",
-        context().getSystemService(NotificationManager.class).getNotificationChannel(
-            BotService.CHANNEL_ID));
+        context()
+            .getSystemService(NotificationManager.class)
+            .getNotificationChannel(BotService.CHANNEL_ID));
     assertEquals(BotService.START_STICKY, service.onStartCommand(null, 0, 0));
     service.onDestroy();
     serving.countDown();
