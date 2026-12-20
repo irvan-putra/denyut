@@ -168,6 +168,14 @@ val appClasses: (Project) -> FileCollection = { project ->
         }
 }
 
+// A failing test's own output is the only place a diagnostic message shows up in CI.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        showStandardStreams = true
+    }
+}
+
 // Every exec file the unit-test run leaves behind, not just the one named file: a run that forks
 // writes more than one, and a report built from only the last one shows executed code as missed.
 val execData: (Project) -> FileTree = { project ->

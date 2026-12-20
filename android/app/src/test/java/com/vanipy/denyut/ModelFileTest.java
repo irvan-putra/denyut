@@ -188,6 +188,7 @@ public class ModelFileTest {
     String location =
         ModelFile.class.getProtectionDomain().getCodeSource().getLocation().toString();
 
+    System.out.println("MODELFILE_SOURCE=" + location);
     assertTrue("loaded from: " + location, location.contains("javac/debug/classes"));
   }
 
