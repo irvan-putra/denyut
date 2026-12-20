@@ -103,7 +103,9 @@ public class ModelFileTest {
                 "not the hash",
                 ModelFile::moveIntoPlace));
 
-    assertEquals("the good old model", Files.readString(destination.toPath()));
+    assertEquals(
+        "the good old model",
+        new String(Files.readAllBytes(destination.toPath()), StandardCharsets.UTF_8));
     assertEquals("no part file is left behind", 1, dir.listFiles().length);
   }
 

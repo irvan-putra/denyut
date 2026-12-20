@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
 
@@ -14,7 +15,7 @@ public class NoticePagesSplitTest {
 
   @Test
   public void anEmptyTextIsOneEmptyPage() {
-    assertEquals(List.of(""), NoticePages.splitText("", 100));
+    assertEquals(Arrays.asList(""), NoticePages.splitText("", 100));
   }
 
   @Test
@@ -24,7 +25,7 @@ public class NoticePagesSplitTest {
 
   @Test
   public void textShorterThanAPageIsOnePage() {
-    assertEquals(List.of("short"), NoticePages.splitText("short", 100));
+    assertEquals(Arrays.asList("short"), NoticePages.splitText("short", 100));
   }
 
   @Test
@@ -38,7 +39,7 @@ public class NoticePagesSplitTest {
   @Test
   public void aPageWithNoLineBreakIsCutAtThePageSize() {
     List<String> pages = NoticePages.splitText("abcdefghij", 4);
-    assertEquals(List.of("abcd", "efgh", "ij"), pages);
+    assertEquals(Arrays.asList("abcd", "efgh", "ij"), pages);
   }
 
   @Test

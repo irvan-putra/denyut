@@ -26,7 +26,9 @@ public class LocalGemmaTest {
 
   @Test
   public void aRequestLargerThanTheTrialLimitIsRefused() {
-    String tooLong = "x".repeat(1501);
+    char[] chars = new char[1501];
+    java.util.Arrays.fill(chars, 'x');
+    String tooLong = new String(chars);
     assertThrows(IllegalArgumentException.class, () -> LocalGemma.complete("system", tooLong));
     assertThrows(IllegalArgumentException.class, () -> LocalGemma.complete(null, "hello"));
     assertThrows(IllegalArgumentException.class, () -> LocalGemma.complete("system", null));
