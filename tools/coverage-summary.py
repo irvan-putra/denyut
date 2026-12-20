@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print the JaCoCo CSV as the two numbers the gate cares about: lines and branches.
 
-    python3 tools/coverage-summary.py android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv
+python3 tools/coverage-summary.py android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv
 """
 
 import csv
@@ -9,7 +9,11 @@ import sys
 
 
 def main(argv):
-    path = argv[1] if len(argv) > 1 else "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv"
+    path = (
+        argv[1]
+        if len(argv) > 1
+        else "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv"
+    )
     with open(path, encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     covered = missed = 0
@@ -24,14 +28,22 @@ def main(argv):
         missed += line_missed
         branches += branch_covered
         branch_missed += int(row["BRANCH_MISSED"])
-        line_pct = 100.0 if line_covered + line_missed == 0 else 100.0 * line_covered / (line_covered + line_missed)
-        branch_pct = 100.0 if branch_total == 0 else 100.0 * branch_covered / branch_total
+        line_pct = (
+            100.0
+            if line_covered + line_missed == 0
+            else 100.0 * line_covered / (line_covered + line_missed)
+        )
+        branch_pct = (
+            100.0 if branch_total == 0 else 100.0 * branch_covered / branch_total
+        )
         print(f"{row['CLASS']:38} {line_pct:7.1f} {branch_pct:9.1f}  {line_missed}")
     total_lines = covered + missed
     total_branches = branches + branch_missed
     print()
     print(f"lines    {covered}/{total_lines} = {100.0 * covered / total_lines:.2f}%")
-    print(f"branches {branches}/{total_branches} = {100.0 * branches / total_branches:.2f}%")
+    print(
+        f"branches {branches}/{total_branches} = {100.0 * branches / total_branches:.2f}%"
+    )
     return 0
 
 

@@ -179,22 +179,22 @@ public final class LocalModelControls {
                                                                   .setMessage(
                                                                       success
                                                                           ? "Session owner"
-                                                                                + " selected."
-                                                                                + " Free-form"
-                                                                                + " replies will"
-                                                                                + " say the local"
-                                                                                + " model is"
-                                                                                + " unloaded until"
-                                                                                + " activation is"
-                                                                                + " available. No"
-                                                                                + " cloud fallback."
-                                                                                + " Commands still"
-                                                                                + " work."
+                                                                              + " selected."
+                                                                              + " Free-form"
+                                                                              + " replies will"
+                                                                              + " say the local"
+                                                                              + " model is"
+                                                                              + " unloaded until"
+                                                                              + " activation is"
+                                                                              + " available. No"
+                                                                              + " cloud fallback."
+                                                                              + " Commands still"
+                                                                              + " work."
                                                                           : "Choice expired or"
-                                                                                + " verification"
-                                                                                + " changed."
-                                                                                + " Refresh"
-                                                                                + " picker.")
+                                                                              + " verification"
+                                                                              + " changed."
+                                                                              + " Refresh"
+                                                                              + " picker.")
                                                                   .setPositiveButton("OK", null)
                                                                   .show();
                                                             });
