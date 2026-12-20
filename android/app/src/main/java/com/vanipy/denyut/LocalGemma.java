@@ -37,8 +37,8 @@ public final class LocalGemma {
   }
 
   /**
-   * The load itself: verify the file, make the cache, build the engine. Package private because
-   * the real file is 304 MB and the real engine needs a native runtime, so this is the only way the
+   * The load itself: verify the file, make the cache, build the engine. Package private because the
+   * real file is 304 MB and the real engine needs a native runtime, so this is the only way the
    * work is ever measured.
    */
   static void loadVerified(File file, File cache, Verifier verifier, EngineFactory factory)

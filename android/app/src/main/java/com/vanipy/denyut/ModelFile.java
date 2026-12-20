@@ -9,8 +9,8 @@ import java.security.MessageDigest;
 
 /**
  * File-only model import, not a downloader. Caller owns user consent, the selected stream and
- * app-private destination. Explicit 304 MB copy, plus temporary space: never auto-import, never
- * run on the UI thread.
+ * app-private destination. Explicit 304 MB copy, plus temporary space: never auto-import, never run
+ * on the UI thread.
  */
 public final class ModelFile {
   /**
