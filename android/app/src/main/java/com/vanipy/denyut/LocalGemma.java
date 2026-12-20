@@ -34,7 +34,9 @@ public final class LocalGemma {
     if (!ACTIVATION_REVIEWED)
       throw new IllegalStateException(
           "Local activation is gated pending owner UI and runtime review");
-    loadVerified(new File(modelPath), new File(cachePath), ModelFile::verify, LocalGemma::litert);
+    File file = new File(modelPath);
+    File cache = new File(cachePath);
+    loadVerified(file, cache, ModelFile::verify, () -> litert(file, cache));
   }
 
   /**
