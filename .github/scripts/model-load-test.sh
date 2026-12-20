@@ -26,3 +26,7 @@ start=$(date +%s)
   -Pandroid.testInstrumentationRunnerArguments.modelBytes="${MODEL_BYTES:-}" \
   -Pandroid.testInstrumentationRunnerArguments.modelSha256="${MODEL_SHA256:-}"
 echo "instrumented seconds: $(( $(date +%s) - start ))"
+
+# What the test printed goes to logcat, not to Gradle's output.
+adb logcat -d -s TestRunner:I System.out:I 2>/dev/null | grep -E "MODEL_LOAD_MS|ANSWER=" | tail -5 || true
+adb logcat -d 2>/dev/null | grep -E "MODEL_LOAD_MS|MODEL_ANSWER_MS" | tail -5 || true
