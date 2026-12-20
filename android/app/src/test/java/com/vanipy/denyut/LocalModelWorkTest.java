@@ -2,6 +2,7 @@ package com.vanipy.denyut;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Application;
 import android.net.Uri;
@@ -21,7 +22,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowContentResolver;
 
 /**
  * The process-scoped model work: the activation gate, the worker it hands the job to, and the
@@ -253,7 +253,7 @@ public class LocalModelWorkTest {
   public void anImportOfAFileThatIsTheRightSizeReachesTheCopy() throws Exception {
     File source = smallFile();
     Uri picked = Uri.parse("content://com.vanipy.denyut.test/picked.litertlm");
-    ShadowContentResolver.registerInputStream(picked, new FileInputStream(source));
+    shadowOf(app().getContentResolver()).registerInputStream(picked, new FileInputStream(source));
     LocalModelWork.useForTest(true, worker(), source.length());
 
     LocalModelWork.importSelected(app(), picked);
