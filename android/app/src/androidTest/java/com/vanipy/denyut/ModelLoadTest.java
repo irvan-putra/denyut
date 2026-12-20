@@ -41,8 +41,8 @@ public class ModelLoadTest {
     String sha = argument("modelSha256");
     Assume.assumeTrue("no model file was handed to this run", size != null && !size.isEmpty());
 
-    assertEquals("the app expects the size that arrived", ModelFile.EXPECTED_BYTES,
-        Long.parseLong(size));
+    assertEquals(
+        "the app expects the size that arrived", ModelFile.EXPECTED_BYTES, Long.parseLong(size));
     assertEquals("the app expects the hash that arrived", ModelFile.EXPECTED_SHA256, sha);
   }
 
