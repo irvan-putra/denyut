@@ -160,6 +160,11 @@ val appClasses: (Project) -> FileCollection = { project ->
             // provider info to resolve, and an emulator test cannot bind a widget to a launcher.
             // Everything the widget draws is covered by WidgetRenderTest through buildViews.
             exclude("**/DenyutWidgetProvider.class")
+            // PythonBridge's real path - starting the interpreter and calling into it - exists only
+            // on a device. It is proved by androidTest/java/com/vanipy/denyut/PythonBridgeTest in
+            // the android-test job; what a JVM test can do with it is a stand-in, which is not the
+            // thing worth measuring.
+            exclude("**/PythonBridge.class")
         }
 }
 
