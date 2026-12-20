@@ -40,12 +40,13 @@ jobs:
           mkdir -p /tmp/notice-page-tests
           javac -d /tmp/notice-page-tests android/app/src/main/java/com/vanipy/denyut/NoticePages.java tests/java/NoticePagesTest.java
           java -ea -cp /tmp/notice-page-tests com.vanipy.denyut.NoticePagesTest
-      - name: Build debug APK
-        working-directory: android
-        run: ./gradlew :app:assembleDebug --no-daemon
-      - name: Widget render tests
-        working-directory: android
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+      # The same list tools/check-android.sh runs locally: format, the widget and unit tests
+      # under coverage, Android Lint, then the debug APK.
+      - name: Android check list
+        run: sh tools/check-android.sh
+      - name: Coverage by class
+        if: always()
+        run: python3 tools/coverage-summary.py
       - name: Upload widget snapshots
         uses: actions/upload-artifact@v4
         with:

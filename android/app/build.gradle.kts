@@ -1,6 +1,8 @@
 plugins {
     id("com.android.application")
     id("com.chaquo.python")
+    id("com.diffplug.spotless")
+    jacoco
 }
 
 android {
@@ -81,5 +83,77 @@ dependencies {
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0") { version { strictly("1.11.0") } }
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0") { version { strictly("1.11.0") } }
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0") { version { strictly("1.11.0") } }
+    }
+}
+
+// The Android half of the check list, the same rule the Python tools have: the unit tests must
+// exercise every line and every branch of the app's own code, with no exclusions and no ignore
+// list. The gate is the last piece of that and is not wired into check-android.sh until the
+// tests reach it.
+jacoco {
+    toolVersion = "0.8.12"
+}
+
+spotless {
+    java {
+        target("src/**/*.java")
+        googleJavaFormat("1.22.0")
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+tasks.withType<Test>().configureEach {
+    configure<JacocoTaskExtension> {
+        // Robolectric needs the no-location classes measured, and the JDK's own generated
+        // accessors must stay out of the agent or the test worker dies deserialising its config.
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
+}
+
+// AGP moves its compiled classes between releases, so both known homes are offered and whichever
+// the build produced is measured.
+val appClasses: (Project) -> FileCollection = { project ->
+    project.files(
+        project.fileTree("${project.layout.buildDirectory.get()}/intermediates/javac/debug/classes"),
+        project.fileTree("${project.layout.buildDirectory.get()}/tmp/kotlin-classes/debug"),
+    )
+}
+
+val execFile = "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"
+
+tasks.register<JacocoReport>("jacocoTestReport") {
+    dependsOn("testDebugUnitTest")
+    classDirectories.setFrom(appClasses(project))
+    sourceDirectories.setFrom(files("src/main/java"))
+    // The exact file, not the build directory: pointing a task at all of `build/` makes Gradle
+    // refuse the configuration because other tasks in the same run write there too.
+    executionData.setFrom(layout.buildDirectory.file(execFile))
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        csv.required.set(true)
+    }
+}
+
+tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+    dependsOn("testDebugUnitTest")
+    classDirectories.setFrom(appClasses(project))
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(layout.buildDirectory.file(execFile))
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "1.0".toBigDecimal()
+            }
+            limit {
+                counter = "BRANCH"
+                value = "COVEREDRATIO"
+                minimum = "1.0".toBigDecimal()
+            }
+        }
     }
 }
