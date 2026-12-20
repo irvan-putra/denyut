@@ -43,10 +43,20 @@ jobs:
           mkdir -p /tmp/notice-page-tests
           javac -d /tmp/notice-page-tests android/app/src/main/java/com/vanipy/denyut/NoticePages.java tests/java/NoticePagesTest.java
           java -ea -cp /tmp/notice-page-tests com.vanipy.denyut.NoticePagesTest
-      # The same list tools/check-android.sh runs locally: format, the widget and unit tests
-      # under coverage, Android Lint, then the debug APK.
-      - name: Android check list
-        run: sh tools/check-android.sh
+      # The same tasks tools/check-android.sh runs locally, one step each: when one of them hangs,
+      # the run says which instead of sitting in a single opaque step.
+      - name: Format check (spotless)
+        timeout-minutes: 15
+        run: cd android && ./gradlew --no-daemon spotlessCheck
+      - name: Unit tests under coverage (JaCoCo)
+        timeout-minutes: 25
+        run: cd android && ./gradlew --no-daemon :app:jacocoTestReport
+      - name: Android Lint
+        timeout-minutes: 20
+        run: cd android && ./gradlew --no-daemon :app:lintDebug
+      - name: Debug APK
+        timeout-minutes: 25
+        run: cd android && ./gradlew --no-daemon :app:assembleDebug
       - name: Coverage by class
         if: always()
         run: python3 android/tools/coverage-summary.py

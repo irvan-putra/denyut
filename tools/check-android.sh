@@ -9,11 +9,11 @@ set -eu
 
 cd "$(dirname "$0")/../android"
 
-./gradlew --no-daemon \
-    spotlessCheck \
-    :app:jacocoTestReport \
-    :app:lintDebug \
-    :app:assembleDebug
+# One task per line, in the same order as the CI steps, so a hang names itself here too.
+./gradlew --no-daemon spotlessCheck
+./gradlew --no-daemon :app:jacocoTestReport
+./gradlew --no-daemon :app:lintDebug
+./gradlew --no-daemon :app:assembleDebug
 
 # The coverage gate is the one line that is not on yet: the suite has to reach 100% first.
 python3 ../android/tools/coverage-summary.py app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv
