@@ -61,14 +61,7 @@ public class MainActivity extends Activity {
     setContentView(scroll);
 
     startBtn.setOnClickListener(
-        v -> {
-          Intent intent = new Intent(this, BotService.class);
-          if (Build.VERSION.SDK_INT >= 26) {
-            startForegroundService(intent);
-          } else {
-            startService(intent);
-          }
-        });
+        v -> startBot(new Intent(this, BotService.class), Build.VERSION.SDK_INT));
     stopBtn.setOnClickListener(v -> stopService(new Intent(this, BotService.class)));
 
     // CI/test hook, DEBUG BUILDS ONLY: launching with --ez autostart_bot
@@ -78,19 +71,14 @@ public class MainActivity extends Activity {
     // do for a non-exported service on API 34+. The BuildConfig.DEBUG
     // gate keeps release builds from honoring the extra: an external
     // app must never be able to start the assistant via this launcher.
-    if (BuildConfig.DEBUG && getIntent().getBooleanExtra("autostart_bot", false)) {
-      Intent intent = new Intent(this, BotService.class);
-      if (Build.VERSION.SDK_INT >= 26) {
-        startForegroundService(intent);
-      } else {
-        startService(intent);
-      }
+    if (honours(BuildConfig.DEBUG, getIntent(), "autostart_bot")) {
+      startBot(new Intent(this, BotService.class), Build.VERSION.SDK_INT);
     }
     // Same DEBUG-only gate: --ez autosetup_bot true asks the running
     // bot to configure a throwaway relay account and print its
     // securejoin invite to logcat, so CI can drive a real setup +
     // chat round trip. Ignored by release builds like autostart_bot.
-    if (BuildConfig.DEBUG && getIntent().getBooleanExtra("autosetup_bot", false)) {
+    if (honours(BuildConfig.DEBUG, getIntent(), "autosetup_bot")) {
       new Thread(
               () -> {
                 try {
@@ -138,31 +126,66 @@ public class MainActivity extends Activity {
     loading.show();
     new Thread(
             () -> {
-              List<String> pages = null;
-              try (InputStream in = getAssets().open("third_party_notices.txt")) {
-                pages = NoticePages.read(in, 5000);
-              } catch (Exception ignored) {
-              }
-              final List<String> loadedPages = pages;
+              final List<String> loadedPages =
+                  readNotices(() -> getAssets().open("third_party_notices.txt"));
               runOnUiThread(
                   () -> {
                     noticesLoading = false;
                     if (!isFinishing()) {
                       loading.dismiss();
-                      if (loadedPages == null || loadedPages.isEmpty()) {
-                        new AlertDialog.Builder(this)
-                            .setTitle("Third-party licenses and notices")
-                            .setMessage("Notices are unavailable in this build.")
-                            .setPositiveButton("Close", null)
-                            .show();
-                      } else {
-                        showNoticePage(loadedPages);
-                      }
+                      showLoadedNotices(loadedPages);
                     }
                   });
             },
             "denyut-license-notices")
         .start();
+  }
+
+  /**
+   * Starting the bot at an SDK the caller names, so both sides of the API 26 split can be tested: a
+   * foreground start is required from 26, a plain one before it.
+   */
+  void startBot(Intent intent, int sdk) {
+    if (sdk >= 26) {
+      startForegroundService(intent);
+    } else {
+      startService(intent);
+    }
+  }
+
+  /**
+   * Whether a launcher extra is honoured. Never in a release build, whatever the intent carries: an
+   * external app must not be able to start the assistant through these hooks.
+   */
+  static boolean honours(boolean debugBuild, Intent intent, String extra) {
+    return debugBuild && intent.getBooleanExtra(extra, false);
+  }
+
+  /** The bundled notices, or null when this build cannot read them. */
+  static List<String> readNotices(NoticesSource source) {
+    try {
+      return NoticePages.read(source.open(), 5000);
+    } catch (Exception ignored) {
+      return null;
+    }
+  }
+
+  /** Where the notice text comes from. Production opens the bundled asset. */
+  interface NoticesSource {
+    InputStream open() throws Exception;
+  }
+
+  /** What to show once the notices are read: the pager, or the reason there is none. */
+  void showLoadedNotices(List<String> pages) {
+    if (pages == null || pages.isEmpty()) {
+      new AlertDialog.Builder(this)
+          .setTitle("Third-party licenses and notices")
+          .setMessage("Notices are unavailable in this build.")
+          .setPositiveButton("Close", null)
+          .show();
+      return;
+    }
+    showNoticePage(pages);
   }
 
   // Package-private so the pager can be driven from a test with a short page list: the real

@@ -3,6 +3,7 @@ package com.vanipy.denyut;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -15,8 +16,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -211,6 +216,74 @@ public class MainActivityTest {
     intent.putExtra("autosetup_bot", true);
     build(intent);
     assertTrue("ci_autosetup is called", autosetup.await(5, TimeUnit.SECONDS));
+  }
+
+  @Test
+  public void startingTheBotBeforeAndroidEightUsesAPlainStart() {
+    MainActivity activity = build();
+
+    activity.startBot(new Intent(activity, BotService.class), 25);
+
+    Intent started = shadowOf(activity).getNextStartedService();
+    assertNotNull("the service is started", started);
+    assertEquals(BotService.class.getName(), started.getComponent().getClassName());
+  }
+
+  @Test
+  public void startingTheBotOnANewerAndroidAsksForTheForegroundStart() {
+    MainActivity activity = build();
+
+    activity.startBot(new Intent(activity, BotService.class), 26);
+
+    Intent started = shadowOf(activity).getNextStartedService();
+    assertNotNull("the service is started", started);
+    assertEquals(BotService.class.getName(), started.getComponent().getClassName());
+  }
+
+  @Test
+  public void aReleaseBuildIgnoresTheLauncherExtras() {
+    Intent intent = new Intent();
+    intent.putExtra("autostart_bot", true);
+
+    assertTrue(
+        "a debug build honours the hook", MainActivity.honours(true, intent, "autostart_bot"));
+    assertFalse("a release build never does", MainActivity.honours(false, intent, "autostart_bot"));
+    assertFalse(
+        "and only for the extra it names", MainActivity.honours(true, intent, "autosetup_bot"));
+  }
+
+  @Test
+  public void noticesThatAreMissingSaySo() {
+    MainActivity activity = build();
+
+    activity.showLoadedNotices(null);
+    AlertDialog missing = ShadowAlertDialog.getLatestAlertDialog();
+    assertNotNull(missing);
+    assertTrue(missing.isShowing());
+    missing.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+
+    activity.showLoadedNotices(Collections.emptyList());
+    assertTrue(ShadowAlertDialog.getLatestAlertDialog().isShowing());
+  }
+
+  @Test
+  public void noticesThatCannotBeReadComeBackNull() {
+    assertNull(
+        MainActivity.readNotices(
+            () -> {
+              throw new IOException("gone");
+            }));
+  }
+
+  @Test
+  public void theBundledNoticesReadIntoPages() {
+    List<String> pages =
+        MainActivity.readNotices(
+            () -> new ByteArrayInputStream("one\ntwo\n".getBytes(StandardCharsets.UTF_8)));
+
+    assertNotNull(pages);
+    assertFalse("the text becomes at least one page", pages.isEmpty());
   }
 
   @Test
