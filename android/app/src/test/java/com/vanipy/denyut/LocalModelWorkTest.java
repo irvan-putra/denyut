@@ -240,6 +240,44 @@ public class LocalModelWorkTest {
   }
 
   @Test
+  public void anImportOfAUriTheResolverCannotOpenSaysSo() throws Exception {
+    LocalModelWork.useForTest(true, worker(), 3L);
+
+    LocalModelWork.importSelected(app(), Uri.parse("content://com.vanipy.denyut.test/absent"));
+    awaitIdle();
+
+    assertTrue(
+        "the open failed and the app says the import failed",
+        LocalModelWork.status().contains("Import failed; previous file kept."));
+  }
+
+  @Test
+  public void nothingStartsWhileAModelIsLoaded() throws Exception {
+    LocalGemma.initialize(
+        () ->
+            new LocalGemma.EngineHandle() {
+              @Override
+              public void initialize() {}
+
+              @Override
+              public String send(ConversationConfig config, String text) {
+                return "";
+              }
+
+              @Override
+              public void close() {}
+            });
+    LocalModelWork.useForTest(true, worker(), 3L);
+
+    LocalModelWork.importSelected(app(), Uri.parse("content://com.vanipy.denyut.test/picked"));
+    LocalModelWork.load(app());
+    awaitIdle();
+
+    assertFalse("an import does not start on top of a loaded model", LocalModelWork.busy());
+    assertFalse("a load does not start on top of a loaded model", LocalModelWork.importing());
+  }
+
+  @Test
   public void anImportClearsTheAbandonedPartialFilesItLeftBehind() throws Exception {
     LocalModelWork.useForTest(true, worker(), Long.MAX_VALUE / 2);
     File directory = new File(app().getFilesDir(), "local-model");

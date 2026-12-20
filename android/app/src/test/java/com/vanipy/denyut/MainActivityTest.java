@@ -396,6 +396,17 @@ public class MainActivityTest {
   }
 
   @Test
+  public void aPickedFileWithNoUriIsIgnored() {
+    MainActivity activity = build();
+    Intent data = new Intent();
+
+    activity.onActivityResult(LocalModelControls.PICK_MODEL, MainActivity.RESULT_OK, data);
+
+    assertTrue(
+        "nothing was picked, so nothing starts", LocalModelWork.status().endsWith(NO_IMPORT));
+  }
+
+  @Test
   public void aResultForAnotherRequestIsIgnored() {
     MainActivity activity = build();
     activity.onActivityResult(9999, MainActivity.RESULT_OK, new Intent());

@@ -257,6 +257,19 @@ public class LocalGemmaTest {
   }
 
   @Test
+  public void aCachePathThatIsAFileIsRefused() throws Exception {
+    File notADirectory = smallFile("cache");
+
+    assertThrows(
+        IllegalStateException.class,
+        () ->
+            LocalGemma.loadVerified(
+                smallFile("model.litertlm"), notADirectory, file -> {}, unusedFactory()));
+
+    assertEquals("unloaded", LocalGemma.status());
+  }
+
+  @Test
   public void unloadingAnUnloadedModelIsHarmless() {
     LocalGemma.unload();
     assertEquals("unloaded", LocalGemma.status());
