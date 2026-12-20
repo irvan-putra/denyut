@@ -19,9 +19,10 @@ def main(argv):
     except FileNotFoundError:
         print(f"no coverage report at {path}: the unit tests did not run")
         return 0
+    # Line data lives on the source file in JaCoCo's XML, not on the class element.
     for package in root.findall("package"):
-        for found in package.findall("class"):
-            name = found.get("name", "").rsplit("/", 1)[-1]
+        for found in package.findall("sourcefile"):
+            name = found.get("name", "")
             missed_lines = []
             missed_branches = []
             for line in found.findall("lines/line"):
