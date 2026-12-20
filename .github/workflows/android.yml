@@ -201,21 +201,29 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       # A model file does not belong in git, and a release asset caps at 2 GB, so the Hub is where
       # the artifact lives. Cached by size, so a rerun downloads nothing.
+      # Off until a model is chosen: DENYUT_MODEL_URL is a repository variable, so nothing is
+      # fetched and ModelLoadTest skips while it is unset.
       - name: Cache the model file
+        if: vars.DENYUT_MODEL_URL != ''
         uses: actions/cache@v4
         with:
-          path: ~/.cache/denyut/models/gemma3-270m-it-q8.litertlm
-          key: denyut-model-gemma3-270m-it-q8-304005120
+          path: ~/.cache/denyut/models
+          key: denyut-model-${{ hashFiles('.github/workflows/android.yml') }}
       - name: Fetch the model file and measure it
+        if: vars.DENYUT_MODEL_URL != ''
+        env:
+          MODEL_URL: ${{ vars.DENYUT_MODEL_URL }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p ~/.cache/denyut/models
-          file=~/.cache/denyut/models/gemma3-270m-it-q8.litertlm
+          file=~/.cache/denyut/models/model.litertlm
           if [ ! -f "$file" ]; then
-            echo "fetching from the Hub"
+            echo "fetching $MODEL_URL"
             start=$(date +%s)
-            curl -fL --retry 3 --retry-delay 5 -o "$file.part" \
-              https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8.litertlm
+            auth=()
+            if [ -n "${HF_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer $HF_TOKEN"); fi
+            curl -fL --retry 3 --retry-delay 5 "${auth[@]}" -o "$file.part" "$MODEL_URL"
             mv "$file.part" "$file"
             echo "fetch seconds: $(( $(date +%s) - start ))"
           else
@@ -237,12 +245,13 @@ jobs:
             set -euo pipefail
             cd android
             ./gradlew --no-daemon installDebug
-            model=~/.cache/denyut/models/gemma3-270m-it-q8.litertlm
-            adb push "$model" /data/local/tmp/model.litertlm
-            adb shell run-as com.vanipy.denyut mkdir -p files
-            adb shell run-as com.vanipy.denyut cp /data/local/tmp/model.litertlm files/model.litertlm
-            adb shell run-as com.vanipy.denyut ls -l files/model.litertlm
-            adb shell df -h /data | tail -1
+            if [ -n "${MODEL_BYTES:-}" ]; then
+              adb push ~/.cache/denyut/models/model.litertlm /data/local/tmp/model.litertlm
+              adb shell run-as com.vanipy.denyut mkdir -p files
+              adb shell run-as com.vanipy.denyut cp /data/local/tmp/model.litertlm files/model.litertlm
+              adb shell run-as com.vanipy.denyut ls -l files/model.litertlm
+              adb shell df -h /data | tail -1
+            fi
             start=$(date +%s)
             ./gradlew --no-daemon connectedDebugAndroidTest \
               -Pandroid.testInstrumentationRunnerArguments.modelFile=/data/data/com.vanipy.denyut/files/model.litertlm \
