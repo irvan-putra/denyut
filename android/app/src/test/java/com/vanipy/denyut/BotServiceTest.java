@@ -11,6 +11,8 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -28,12 +30,15 @@ import org.robolectric.annotation.Config;
 public class BotServiceTest {
 
   private final List<String> calls = new ArrayList<>();
+  private final CountDownLatch serving = new CountDownLatch(1);
 
   @Before
   public void standInForPython() {
     PythonBridge.useForTest(
         (module, attr, args) -> {
           calls.add(module + "." + attr);
+          // serve() runs for as long as the bot runs, so hold the thread open while it is called.
+          if ("serve".equals(attr)) serving.await(5, TimeUnit.SECONDS);
           return "";
         });
   }
@@ -81,6 +86,7 @@ public class BotServiceTest {
     assertTrue("the bot thread asks Python to serve", calls.contains("android_bot.serve"));
 
     service.onDestroy();
+    serving.countDown();
     assertTrue("stopping asks Python to stop", calls.contains("android_bot.stop"));
   }
 
@@ -89,9 +95,11 @@ public class BotServiceTest {
     nativeBinary(true);
     BotService service = Robolectric.buildService(BotService.class).create().get();
     service.onStartCommand(null, 0, 0);
+    for (int i = 0; i < 50 && !calls.contains("android_bot.serve"); i++) Thread.sleep(20);
     service.onStartCommand(null, 0, 0);
     Thread.sleep(100);
     assertEquals(1, calls.stream().filter("android_bot.serve"::equals).count());
+    serving.countDown();
   }
 
   @Test

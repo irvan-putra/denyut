@@ -45,6 +45,8 @@ public class LocalModelControlsTest {
     activity = Robolectric.buildActivity(Activity.class).setup().get();
     layout = new LinearLayout(activity);
     controls = new LocalModelControls(activity, layout);
+    // The panel answers the picker only while it is attached, which MainActivity does in onStart.
+    controls.attach();
   }
 
   @After
