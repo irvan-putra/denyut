@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Application;
 import android.net.Uri;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.concurrent.CountDownLatch;
@@ -19,6 +20,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowContentResolver;
 
 /**
  * The process-scoped model work: the activation gate, the worker it hands the job to, and the
@@ -220,9 +222,11 @@ public class LocalModelWorkTest {
   @Test
   public void anImportOfAFileThatIsTheRightSizeReachesTheCopy() throws Exception {
     File source = smallFile();
+    Uri picked = Uri.parse("content://com.vanipy.denyut.test/picked.litertlm");
+    ShadowContentResolver.registerInputStream(picked, new FileInputStream(source));
     LocalModelWork.useForTest(true, worker(), source.length());
 
-    LocalModelWork.importSelected(app(), Uri.fromFile(source));
+    LocalModelWork.importSelected(app(), picked);
     awaitIdle();
 
     assertTrue(
