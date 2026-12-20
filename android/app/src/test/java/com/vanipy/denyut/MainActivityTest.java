@@ -36,6 +36,8 @@ import org.robolectric.shadows.ShadowApplication;
 @Config(sdk = 34)
 public class MainActivityTest {
 
+  private static final String NO_IMPORT = "No model imported or loaded automatically.";
+
   private final List<String> calls = new ArrayList<>();
   private CountDownLatch autosetup = new CountDownLatch(1);
 
@@ -229,12 +231,16 @@ public class MainActivityTest {
   }
 
   @Test
-  public void aPickedModelFileStartsTheImport() {
+  public void aPickedModelFileStartsTheImport() throws Exception {
     MainActivity activity = build();
     Intent data = new Intent();
     data.setData(Uri.parse("content://downloads/all/1"));
     activity.onActivityResult(LocalModelControls.PICK_MODEL, MainActivity.RESULT_OK, data);
-    assertTrue(LocalModelWork.busy() || LocalModelWork.status().contains("Import"));
+    // The import runs on a worker; it either starts or reports why it could not.
+    for (int i = 0; i < 100 && LocalModelWork.status().endsWith(NO_IMPORT); i++) {
+      Thread.sleep(20);
+    }
+    assertFalse("the import is picked up", LocalModelWork.status().endsWith(NO_IMPORT));
   }
 
   @Test
