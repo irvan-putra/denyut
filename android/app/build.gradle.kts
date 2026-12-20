@@ -30,6 +30,14 @@ android {
         buildConfig = true
     }
 
+    buildTypes {
+        debug {
+            // JaCoCo measures only a covered run: without this AGP writes no exec file,
+            // jacocoTestReport is skipped, and the 100% gate verifies nothing at all.
+            enableUnitTestCoverage = true
+        }
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -104,6 +112,11 @@ spotless {
 }
 
 tasks.withType<Test>().configureEach {
+    // A test that never returns has to name itself: the last "STARTED" line in the log is the one
+    // that never finished, instead of a silent step somebody has to guess about afterwards.
+    testLogging {
+        events("started", "failed", "skipped")
+    }
     configure<JacocoTaskExtension> {
         // Robolectric needs the no-location classes measured, and the JDK's own generated
         // accessors must stay out of the agent or the test worker dies deserialising its config.
