@@ -63,6 +63,66 @@ jobs:
           python3 android/tools/coverage-summary.py
           python3 android/tools/coverage-missed.py
           python3 android/tools/coverage-missed.py android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml ModelFile.java
+      - name: JaCoCo exec contents for ModelFile
+        if: always()
+        timeout-minutes: 5
+        run: |
+          python3 - <<'PROBE'
+          import glob
+          import struct
+          import xml.etree.ElementTree as ET
+
+
+          def read_utf(b, i):
+              n = struct.unpack_from(">H", b, i)[0]
+              i += 2
+              return b[i : i + n].decode("utf-8", "replace"), i + n
+
+
+          def read_varint(b, i):
+              value = 0
+              shift = 0
+              while True:
+                  c = b[i]
+                  i += 1
+                  value |= (c & 0x7F) << shift
+                  if not c & 0x80:
+                      return value, i
+                  shift += 7
+
+
+          for path in sorted(
+              glob.glob(
+                  "android/app/build/outputs/unit_test_code_coverage/debugUnitTest/*.exec"
+              )
+          ):
+              data = open(path, "rb").read()
+              print(path, "bytes", len(data))
+              i = 2
+              while i < len(data):
+                  block = data[i]
+                  i += 1
+                  if block == 0x01:
+                      session, i = read_utf(data, i)
+                      i += 16
+                  elif block == 0x10:
+                      class_id = data[i : i + 8].hex()
+                      i += 8
+                      name, i = read_utf(data, i)
+                      size, i = read_varint(data, i)
+                      bits = data[i : i + size]
+                      i += size
+                      if "ModelFile" in name:
+                          setbits = sum(bin(x).count("1") for x in bits)
+                          print("  ", class_id, name, "probes", size * 8, "set", setbits)
+                  else:
+                      print("  unknown block", hex(block), "at", i - 1)
+                      break
+          report = "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
+          for cls in ET.parse(report).getroot().iter("class"):
+              if cls.get("name", "").endswith("ModelFile"):
+                  print("report", cls.get("name"), [(c.get("type"), c.get("missed"), c.get("covered")) for c in cls])
+          PROBE
       - name: Upload widget snapshots
         uses: actions/upload-artifact@v4
         with:
