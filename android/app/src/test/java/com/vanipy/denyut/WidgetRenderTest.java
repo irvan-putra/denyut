@@ -61,7 +61,7 @@ public class WidgetRenderTest {
     Context c = RuntimeEnvironment.getApplication();
     DemoMode.set(c, true);
     AppWidgetManager manager = AppWidgetManager.getInstance(c);
-    shadowOf(manager).createWidget(DenyutWidgetProvider.class, 1, new int[] {320, 160});
+    shadowOf(manager).createWidget(DenyutWidgetProvider.class, 1);
 
     new DenyutWidgetProvider().onUpdate(c, manager, new int[] {1});
 
@@ -73,7 +73,7 @@ public class WidgetRenderTest {
     Context c = RuntimeEnvironment.getApplication();
     DemoMode.set(c, true);
     AppWidgetManager manager = AppWidgetManager.getInstance(c);
-    shadowOf(manager).createWidget(DenyutWidgetProvider.class, 2, new int[] {320, 160});
+    shadowOf(manager).createWidget(DenyutWidgetProvider.class, 2);
     Bundle options = new Bundle();
     options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320);
     options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160);
