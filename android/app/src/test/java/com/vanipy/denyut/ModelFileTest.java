@@ -179,6 +179,18 @@ public class ModelFileTest {
     assertTrue(thrown.getMessage().contains("Unexpected model size"));
   }
 
+  /**
+   * The coverage report measures one ModelFile.class. This says which copy the tests actually
+   * loaded, because a report built from a different directory shows executed code as missed.
+   */
+  @Test
+  public void theClassTheTestsLoadIsTheOneTheReportMeasures() {
+    String location =
+        ModelFile.class.getProtectionDomain().getCodeSource().getLocation().toString();
+
+    assertTrue("loaded from: " + location, location.contains("javac/debug/classes"));
+  }
+
   @Test
   public void thePublicImportChecksAgainstTheRealModelSize() throws Exception {
     File destination = new File(tempDir(), "model.litertlm");
