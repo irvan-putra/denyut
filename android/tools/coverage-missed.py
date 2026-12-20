@@ -25,7 +25,7 @@ def main(argv):
             name = found.get("name", "")
             missed_lines = []
             missed_branches = []
-            for line in found.findall("lines/line"):
+            for line in found.findall("line"):
                 if int(line.get("mi", "0")) > 0:
                     missed_lines.append(line.get("nr"))
                 if int(line.get("mb", "0")) > 0:
