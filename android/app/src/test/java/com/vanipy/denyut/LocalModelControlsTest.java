@@ -118,7 +118,6 @@ public class LocalModelControlsTest {
         calls.contains("android_bot.local_owner_choices"));
   }
 
-
   /** A stand-in that answers the picker with these contacts, and the confirmation with this. */
   private void standIn(String choices, String selectResult) {
     PythonBridge.useForTest(
