@@ -45,6 +45,11 @@ def main(argv):
     total_lines = covered + missed
     total_branches = branches + branch_missed
     print()
+    if total_lines == 0 and total_branches == 0:
+        # A report with a header and no rows means the measurement is broken, not that the app is
+        # perfect: say so and fail, rather than divide by zero and look like a tooling accident.
+        print("no classes measured: the report has no rows")
+        return 1
     print(f"lines    {covered}/{total_lines} = {100.0 * covered / total_lines:.2f}%")
     print(
         f"branches {branches}/{total_branches} = {100.0 * branches / total_branches:.2f}%"
