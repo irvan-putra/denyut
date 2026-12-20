@@ -1,17 +1,22 @@
 package com.vanipy.denyut;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.os.Looper;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -19,6 +24,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowAlertDialog;
 
 /** The owner-only local-model panel: the buttons, the picker and the answers it shows. */
@@ -110,6 +116,190 @@ public class LocalModelControlsTest {
     assertTrue(
         "the picker asks Python for the contacts",
         calls.contains("android_bot.local_owner_choices"));
+  }
+
+
+  /** A stand-in that answers the picker with these contacts, and the confirmation with this. */
+  private void standIn(String choices, String selectResult) {
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          calls.add(module + "." + attr);
+          if ("local_owner_choices".equals(attr)) return choices;
+          if ("select_local_owner".equals(attr)) return selectResult;
+          return "";
+        });
+  }
+
+  private static AlertDialog awaitTitle(String title) throws Exception {
+    for (int i = 0; i < 100; i++) {
+      settle();
+      AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+      if (dialog != null && dialog.isShowing() && title.equals(shadowOf(dialog).getTitle())) {
+        return dialog;
+      }
+      Thread.sleep(20);
+    }
+    throw new AssertionError("no dialog titled " + title);
+  }
+
+  private static AlertDialog awaitMessage(String fragment) throws Exception {
+    for (int i = 0; i < 100; i++) {
+      settle();
+      AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+      if (dialog == null || !dialog.isShowing()) continue;
+      CharSequence message = shadowOf(dialog).getMessage();
+      if (message != null && message.toString().contains(fragment)) return dialog;
+      Thread.sleep(20);
+    }
+    throw new AssertionError("no dialog saying " + fragment);
+  }
+
+  private static boolean showing(String title) {
+    settle();
+    AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+    return dialog != null && dialog.isShowing() && title.equals(shadowOf(dialog).getTitle());
+  }
+
+  @Test
+  public void choosingAFileStartsTheDocumentPicker() {
+    button("Choose downloaded model file").performClick();
+    AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    settle();
+
+    ShadowActivity.IntentForResult started = shadowOf(activity).getNextStartedActivityForResult();
+    assertNotNull("the picker is opened", started);
+    assertEquals(LocalModelControls.PICK_MODEL, started.requestCode);
+    assertEquals(Intent.ACTION_OPEN_DOCUMENT, started.intent.getAction());
+  }
+
+  @Test
+  public void anEmptyPickerSaysThereIsNoEligibleOwner() throws Exception {
+    standIn("[]", "true");
+    button("Select existing verified owner contact").performClick();
+
+    AlertDialog dialog = awaitTitle("No eligible owner contact");
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    settle();
+  }
+
+  @Test
+  public void aPickerThatCannotAskPythonSaysSo() throws Exception {
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          if ("local_owner_choices".equals(attr)) throw new IllegalStateException("no bot");
+          return "";
+        });
+    button("Select existing verified owner contact").performClick();
+
+    AlertDialog dialog = awaitMessage("Owner choices unavailable");
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    settle();
+    assertTrue(
+        "the owner button is usable again",
+        button("Select existing verified owner contact").isEnabled());
+  }
+
+  @Test
+  public void confirmingAPeerSetsTheOwnerForTheSession() throws Exception {
+    button("Select existing verified owner contact").performClick();
+    AlertDialog picker = awaitDialogWithItems();
+    shadowOf(picker).clickOnItem(0);
+    settle();
+
+    AlertDialog confirm = awaitTitle("Allow this contact to use local model?");
+    confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    AlertDialog answer = awaitMessage("Session owner selected.");
+    assertTrue(answer.isShowing());
+    assertTrue(calls.contains("android_bot.select_local_owner"));
+  }
+
+  @Test
+  public void aChoiceThatExpiresSaysToRefreshThePicker() throws Exception {
+    standIn("[{\"label\":\"Rani\",\"token\":\"tok-1\"}]", "false");
+    button("Select existing verified owner contact").performClick();
+    AlertDialog picker = awaitDialogWithItems();
+    shadowOf(picker).clickOnItem(0);
+    settle();
+
+    AlertDialog confirm = awaitTitle("Allow this contact to use local model?");
+    confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    AlertDialog answer = awaitMessage("Choice expired or verification changed.");
+    assertTrue(answer.isShowing());
+  }
+
+  @Test
+  public void aChoiceThatCannotBeMadeSaysToRefreshThePicker() throws Exception {
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          if ("local_owner_choices".equals(attr)) {
+            return "[{\"label\":\"Rani\",\"token\":\"tok-1\"}]";
+          }
+          if ("select_local_owner".equals(attr)) throw new IllegalStateException("gone");
+          return "";
+        });
+    button("Select existing verified owner contact").performClick();
+    AlertDialog picker = awaitDialogWithItems();
+    shadowOf(picker).clickOnItem(0);
+    settle();
+
+    AlertDialog confirm = awaitTitle("Allow this contact to use local model?");
+    confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    AlertDialog answer = awaitMessage("Choice expired or verification changed.");
+    assertTrue(answer.isShowing());
+  }
+
+  @Test
+  public void aPickerAnswerThatArrivesAfterThePanelIsGoneIsDropped() throws Exception {
+    CountDownLatch asked = new CountDownLatch(1);
+    CountDownLatch answer = new CountDownLatch(1);
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          if ("local_owner_choices".equals(attr)) {
+            asked.countDown();
+            answer.await(5, TimeUnit.SECONDS);
+            return "[{\"label\":\"Rani\",\"token\":\"tok-1\"}]";
+          }
+          return "";
+        });
+
+    button("Select existing verified owner contact").performClick();
+    assertTrue(asked.await(5, TimeUnit.SECONDS));
+    controls.detach();
+    answer.countDown();
+
+    for (int i = 0; i < 20; i++) {
+      Thread.sleep(20);
+      settle();
+    }
+    assertFalse(
+        "no picker opens for a panel that is gone", showing("Choose existing verified peer"));
+  }
+
+  @Test
+  public void aPickerAnswerThatArrivesWhileTheScreenClosesIsDropped() throws Exception {
+    CountDownLatch asked = new CountDownLatch(1);
+    CountDownLatch answer = new CountDownLatch(1);
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          if ("local_owner_choices".equals(attr)) {
+            asked.countDown();
+            answer.await(5, TimeUnit.SECONDS);
+            return "[{\"label\":\"Rani\",\"token\":\"tok-1\"}]";
+          }
+          return "";
+        });
+
+    button("Select existing verified owner contact").performClick();
+    assertTrue(asked.await(5, TimeUnit.SECONDS));
+    activity.finish();
+    answer.countDown();
+
+    for (int i = 0; i < 20; i++) {
+      Thread.sleep(20);
+      settle();
+    }
+    assertNull(ShadowAlertDialog.getLatestAlertDialog());
   }
 
   /** The picker is built on a worker thread, so its dialog arrives a moment after the tap. */
