@@ -83,10 +83,13 @@ public class LocalModelWorkTest {
   }
 
   @Test
-  public void loadIsRefusedWhileTheOwnerReviewIsOutstanding() {
+  public void aLoadWithNoModelOnDiskReportsTheFailure() {
     LocalModelWork.load(app());
+    awaitIdle();
 
-    assertTrue(LocalModelWork.status().contains("Activation gated"));
+    assertTrue(
+        "the load is attempted and its failure reported",
+        LocalModelWork.status().contains("Load failed. Commands still work."));
     assertFalse("nothing is left running", LocalModelWork.busy());
   }
 

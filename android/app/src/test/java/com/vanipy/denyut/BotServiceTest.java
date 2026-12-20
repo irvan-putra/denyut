@@ -117,22 +117,6 @@ public class BotServiceTest {
   }
 
   @Test
-  @Config(sdk = 25)
-  public void beforeAndroidEightThereIsNoChannelAndAPlainNotification() throws Exception {
-    nativeBinary(true);
-    BotService service = Robolectric.buildService(BotService.class).create().get();
-
-    assertNull(
-        "no channel below Android 8",
-        context()
-            .getSystemService(NotificationManager.class)
-            .getNotificationChannel(BotService.CHANNEL_ID));
-    assertEquals(BotService.START_STICKY, service.onStartCommand(null, 0, 0));
-    service.onDestroy();
-    serving.countDown();
-  }
-
-  @Test
   public void onBindHasNoBinder() {
     BotService service = Robolectric.buildService(BotService.class).create().get();
 

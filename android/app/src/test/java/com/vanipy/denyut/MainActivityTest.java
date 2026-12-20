@@ -399,11 +399,11 @@ public class MainActivityTest {
   public void aPickedFileWithNoUriIsIgnored() {
     MainActivity activity = build();
     Intent data = new Intent();
+    String before = LocalModelWork.status();
 
     activity.onActivityResult(LocalModelControls.PICK_MODEL, MainActivity.RESULT_OK, data);
 
-    assertTrue(
-        "nothing was picked, so nothing starts", LocalModelWork.status().endsWith(NO_IMPORT));
+    assertEquals("nothing was picked, so nothing starts", before, LocalModelWork.status());
   }
 
   @Test

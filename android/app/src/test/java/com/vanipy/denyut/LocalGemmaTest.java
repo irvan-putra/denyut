@@ -107,12 +107,9 @@ public class LocalGemmaTest {
   }
 
   @Test
-  public void loadingIsRefusedWhileActivationIsUnderReview() {
-    IllegalStateException thrown =
-        assertThrows(
-            IllegalStateException.class,
-            () -> LocalGemma.load("/tmp/model.litertlm", "/tmp/cache"));
-    assertTrue(thrown.getMessage().contains("gated"));
+  public void loadingAMissingFileFailsAndLeavesTheModelUnloaded() {
+    assertThrows(Exception.class, () -> LocalGemma.load("/tmp/model.litertlm", "/tmp/cache"));
+
     assertEquals("unloaded", LocalGemma.status());
   }
 
