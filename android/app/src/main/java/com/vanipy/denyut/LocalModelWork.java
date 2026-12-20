@@ -23,6 +23,7 @@ public final class LocalModelWork {
   // on a device, and a path nothing can reach is a path nothing can check.
   private static volatile ExecutorService worker = REAL_WORKER;
   private static volatile Boolean activationForTest;
+  private static volatile Long expectedBytesForTest;
   private static final AtomicBoolean CANCEL = new AtomicBoolean();
   private static volatile boolean busy;
   private static volatile boolean importing;
@@ -30,9 +31,17 @@ public final class LocalModelWork {
 
   private LocalModelWork() {}
 
-  static void useForTest(Boolean activationAllowed, ExecutorService replacement) {
+  static void useForTest(
+      Boolean activationAllowed, ExecutorService replacement, Long expectedBytes) {
     activationForTest = activationAllowed;
+    expectedBytesForTest = expectedBytes;
     worker = replacement == null ? REAL_WORKER : replacement;
+  }
+
+  /** The size an import is measured against: the real model unless a test says otherwise. */
+  static long expectedBytes() {
+    Long replacement = expectedBytesForTest;
+    return replacement == null ? ModelFile.EXPECTED_BYTES : replacement;
   }
 
   public static boolean activationAllowed() {
@@ -86,7 +95,7 @@ public final class LocalModelWork {
             // Space for a complete NEW file; existing model isn't deleted first.
             // Headroom is preflight only; other processes can consume storage.
             long headroom = 256L * 1024 * 1024;
-            if (parent.getUsableSpace() < ModelFile.EXPECTED_BYTES + headroom) {
+            if (parent.getUsableSpace() < expectedBytes() + headroom) {
               detail = "Not enough free space for import plus 256 MiB headroom.";
               return;
             }
@@ -99,7 +108,7 @@ public final class LocalModelWork {
                     if (CANCEL.get()) throw new IOException("Cancelled");
                     detail =
                         "Import "
-                            + (bytes * 100 / ModelFile.EXPECTED_BYTES)
+                            + (bytes * 100 / expectedBytes())
                             + "% (hash checked before install)";
                   });
             }

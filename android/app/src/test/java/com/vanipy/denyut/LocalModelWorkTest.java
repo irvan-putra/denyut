@@ -4,6 +4,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
+import android.net.Uri;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -37,7 +41,7 @@ public class LocalModelWorkTest {
   @Before
   @After
   public void reset() {
-    LocalModelWork.useForTest(null, null);
+    LocalModelWork.useForTest(null, null, null);
     awaitIdle();
   }
 
@@ -60,14 +64,14 @@ public class LocalModelWorkTest {
 
   @Test
   public void theGateCanBeOpenedForATest() {
-    LocalModelWork.useForTest(true, null);
+    LocalModelWork.useForTest(true, null, null);
     assertTrue(LocalModelWork.gate());
     assertFalse("the literal gate itself never moves", LocalModelWork.activationAllowed());
   }
 
   @Test
   public void theGateCanBeHeldClosedForATest() {
-    LocalModelWork.useForTest(false, null);
+    LocalModelWork.useForTest(false, null, null);
     assertFalse(LocalModelWork.gate());
   }
 
@@ -81,7 +85,7 @@ public class LocalModelWorkTest {
 
   @Test
   public void loadWithTheGateOpenRunsAndReportsWhatHappened() {
-    LocalModelWork.useForTest(true, worker());
+    LocalModelWork.useForTest(true, worker(), null);
     LocalModelWork.load(app());
     awaitIdle();
 
@@ -92,7 +96,7 @@ public class LocalModelWorkTest {
 
   @Test
   public void unloadRunsAndLeavesTheImportedFileOnDisk() {
-    LocalModelWork.useForTest(true, worker());
+    LocalModelWork.useForTest(true, worker(), null);
     LocalModelWork.unload();
     awaitIdle();
 
@@ -128,6 +132,87 @@ public class LocalModelWorkTest {
         LocalModelWork.status().contains("Load failed. Commands still work."));
   }
 
+
+  private static File temporaryDirectory() throws IOException {
+    File dir = File.createTempFile("import", "");
+    assertTrue(dir.delete());
+    assertTrue(dir.mkdirs());
+    return dir;
+  }
+
+  private static File smallFile() throws IOException {
+    File file = new File(temporaryDirectory(), "picked.litertlm");
+    try (FileOutputStream out = new FileOutputStream(file)) {
+      out.write(new byte[] {1, 2, 3});
+    }
+    return file;
+  }
+
+  @Test
+  public void anImportWithNoRoomSaysHowMuchIsNeeded() throws Exception {
+    LocalModelWork.useForTest(true, worker(), Long.MAX_VALUE / 2);
+    LocalModelWork.importSelected(app(), Uri.fromFile(smallFile()));
+    awaitIdle();
+
+    assertTrue(LocalModelWork.status().contains("Not enough free space"));
+    assertFalse("the import has stopped", LocalModelWork.importing());
+  }
+
+  @Test
+  public void anImportOfAFileThatIsNotThereFailsAndKeepsTheOldModel() throws Exception {
+    LocalModelWork.useForTest(true, worker(), null);
+    File missing = new File(temporaryDirectory(), "nothing-here.litertlm");
+
+    LocalModelWork.importSelected(app(), Uri.fromFile(missing));
+    awaitIdle();
+
+    assertTrue(LocalModelWork.status().contains("Import failed; previous file kept."));
+  }
+
+  @Test
+  public void anImportOfATooSmallFileFailsTheSizeCheck() throws Exception {
+    LocalModelWork.useForTest(true, worker(), null);
+    LocalModelWork.importSelected(app(), Uri.fromFile(smallFile()));
+    awaitIdle();
+
+    assertTrue(LocalModelWork.status().contains("Import failed; previous file kept."));
+  }
+
+  @Test
+  public void cancellingWhileAnImportRunsAsksItToStop() throws Exception {
+    ExecutorService held = holdTheWorker();
+    LocalModelWork.useForTest(true, held, 1024L);
+
+    LocalModelWork.importSelected(app(), Uri.fromFile(smallFile()));
+    assertTrue(LocalModelWork.importing());
+    LocalModelWork.cancelImport();
+    release(held);
+    awaitIdle();
+
+    assertTrue(LocalModelWork.status().contains("Import cancelled; previous file kept."));
+  }
+
+  @Test
+  public void cancellingWhenNothingIsImportingDoesNothing() {
+    LocalModelWork.cancelImport();
+
+    assertFalse(LocalModelWork.importing());
+  }
+
+  @Test
+  public void anImportWhileOneIsRunningIsIgnored() throws Exception {
+    ExecutorService held = holdTheWorker();
+    LocalModelWork.useForTest(true, held, 1024L);
+
+    LocalModelWork.importSelected(app(), Uri.fromFile(smallFile()));
+    LocalModelWork.importSelected(app(), Uri.fromFile(smallFile()));
+    release(held);
+    awaitIdle();
+
+    assertTrue(LocalModelWork.status().contains("Import"));
+    assertFalse(LocalModelWork.importing());
+  }
+
   private static CountDownLatch held;
 
   /** A worker with a blocker in front of it, so a test can look at the panel mid-flight. */
@@ -145,7 +230,7 @@ public class LocalModelWorkTest {
           }
         });
     running.await(5, TimeUnit.SECONDS);
-    LocalModelWork.useForTest(true, worker);
+    LocalModelWork.useForTest(true, worker, null);
     return worker;
   }
 
