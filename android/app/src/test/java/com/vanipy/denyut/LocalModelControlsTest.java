@@ -101,20 +101,24 @@ public class LocalModelControlsTest {
   }
 
   @Test
-  public void theOwnerPickerListsTheContactsPythonOffers() {
+  public void theOwnerPickerListsTheContactsPythonOffers() throws Exception {
     button("Select existing verified owner contact").performClick();
-    for (int i = 0; i < 50 && ShadowAlertDialog.getLatestAlertDialog() == null; i++) {
-      try {
-        Thread.sleep(20);
-      } catch (InterruptedException e) {
-        throw new AssertionError(e);
-      }
-      settle();
-    }
-    settle();
-    AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
-    assertNotNull("the picker opens", dialog);
+    AlertDialog dialog = awaitDialogWithItems();
     assertTrue(dialog.isShowing());
+    assertTrue(
+        "the picker asks Python for the contacts",
+        calls.contains("android_bot.local_owner_choices"));
+  }
+
+  /** The picker is built on a worker thread, so its dialog arrives a moment after the tap. */
+  private static AlertDialog awaitDialogWithItems() throws Exception {
+    for (int i = 0; i < 100; i++) {
+      settle();
+      AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+      if (dialog != null && dialog.isShowing() && dialog.getListView() != null) return dialog;
+      Thread.sleep(20);
+    }
+    throw new AssertionError("the picker never opened");
   }
 
   @Test
@@ -123,6 +127,7 @@ public class LocalModelControlsTest {
     AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
     assertNotNull(dialog);
     dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+    settle();
     assertFalse(dialog.isShowing());
   }
 
@@ -132,6 +137,7 @@ public class LocalModelControlsTest {
     AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
     assertNotNull(dialog);
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    settle();
     button("Unload local model").performClick();
     button("Cancel file import").performClick();
   }

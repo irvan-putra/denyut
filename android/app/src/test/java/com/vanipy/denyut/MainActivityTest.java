@@ -96,15 +96,21 @@ public class MainActivityTest {
     throw new AssertionError("no button starting with " + prefix);
   }
 
-  /** The notices are read on a worker thread, so the dialog arrives a moment later. */
-  private static AlertDialog awaitDialog() throws Exception {
+  /**
+   * The notices are read on a worker thread, and a "Loading" dialog comes first, so this waits for
+   * the pager itself: the one with Previous and Next.
+   */
+  private static AlertDialog awaitPager() throws Exception {
     for (int i = 0; i < 100; i++) {
       shadowOf(Looper.getMainLooper()).idle();
       AlertDialog dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-      if (dialog != null) return dialog;
+      if (dialog != null
+          && dialog.isShowing()
+          && dialog.getButton(AlertDialog.BUTTON_NEUTRAL) != null
+          && dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) return dialog;
       Thread.sleep(20);
     }
-    throw new AssertionError("no dialog opened");
+    throw new AssertionError("the notices pager never opened");
   }
 
   private static TextView status(MainActivity activity) {
@@ -210,7 +216,7 @@ public class MainActivityTest {
   public void theNoticesButtonPagesThroughTheBundledLicences() throws Exception {
     MainActivity activity = build();
     buttonStartingWith(activity, "Third-party licenses").performClick();
-    AlertDialog dialog = awaitDialog();
+    AlertDialog dialog = awaitPager();
     assertTrue(dialog.isShowing());
 
     Button next = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
@@ -219,14 +225,20 @@ public class MainActivityTest {
     assertTrue(next.isEnabled());
 
     next.performClick();
+    shadowOf(Looper.getMainLooper()).idle();
     assertTrue(previous.isEnabled());
 
-    while (next.isEnabled()) next.performClick();
+    while (next.isEnabled()) {
+      next.performClick();
+      shadowOf(Looper.getMainLooper()).idle();
+    }
     assertFalse("the last page has no next", next.isEnabled());
 
     previous.performClick();
+    shadowOf(Looper.getMainLooper()).idle();
     assertTrue(next.isEnabled());
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    shadowOf(Looper.getMainLooper()).idle();
   }
 
   @Test
@@ -235,7 +247,7 @@ public class MainActivityTest {
     Button notices = buttonStartingWith(activity, "Third-party licenses");
     notices.performClick();
     notices.performClick();
-    assertNotNull(awaitDialog());
+    assertNotNull(awaitPager());
   }
 
   @Test

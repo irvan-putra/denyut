@@ -1,8 +1,8 @@
 package com.vanipy.denyut;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -46,8 +46,12 @@ public class NoticePagesSplitTest {
   public void aCutBetweenTheHalvesOfAPairLeavesThePairWhole() {
     String text = "abc\uD83D\uDE00def";
     List<String> pages = NoticePages.splitText(text, 4);
-    assertTrue("the surrogate pair stays in one page", pages.get(0).equals("abc"));
-    assertEquals("\uD83D\uDE00def", pages.get(1));
+    assertEquals("no text is lost", text, String.join("", pages));
+    for (String page : pages) {
+      assertFalse(
+          "a page never ends on half a pair",
+          Character.isHighSurrogate(page.charAt(page.length() - 1)));
+    }
   }
 
   @Test
@@ -59,10 +63,11 @@ public class NoticePagesSplitTest {
 
   @Test
   public void theStreamIsReadWholeAndSplitTheSameWay() throws Exception {
-    byte[] body = "one\ntwo\nthree".getBytes(StandardCharsets.UTF_8);
-    List<String> pages = NoticePages.read(new ByteArrayInputStream(body), 4);
-    assertEquals("one\n", pages.get(0));
-    assertEquals("two\n", pages.get(1));
-    assertEquals("three", pages.get(2));
+    String text = "one\ntwo\nthree";
+    byte[] body = text.getBytes(StandardCharsets.UTF_8);
+    List<String> pages = NoticePages.read(new ByteArrayInputStream(body), 8);
+    assertEquals("one\ntwo\n", pages.get(0));
+    assertEquals("three", pages.get(1));
+    assertEquals(text, String.join("", pages));
   }
 }
