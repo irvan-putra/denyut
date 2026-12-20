@@ -17,6 +17,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class LocalModelWork {
   private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+
+  // Test seams, unset in production: the activation gate stays closed and work runs on the real
+  // single-thread worker. They exist because the gate is what makes the loading path unreachable
+  // on a device, and a path nothing can reach is a path nothing can check.
+  private static volatile Boolean activationForTest;
+  private static volatile ExecutorService workerForTest;
   private static final AtomicBoolean CANCEL = new AtomicBoolean();
   private static volatile boolean busy;
   private static volatile boolean importing;
@@ -24,8 +30,19 @@ public final class LocalModelWork {
 
   private LocalModelWork() {}
 
+  static void useForTest(Boolean activationAllowed, ExecutorService worker) {
+    activationForTest = activationAllowed;
+    workerForTest = worker;
+  }
+
+  private static ExecutorService worker() {
+    ExecutorService replacement = workerForTest;
+    return replacement == null ? WORKER : replacement;
+  }
+
   public static boolean activationAllowed() {
-    return false;
+    Boolean replacement = activationForTest;
+    return replacement != null && replacement;
   } // safety gate until owner/dispatch reviewed
 
   public static boolean busy() {
@@ -55,7 +72,7 @@ public final class LocalModelWork {
     importing = true;
     CANCEL.set(false);
     detail = "Importing selected file...";
-    WORKER.execute(
+    worker().execute(
         () -> {
           try {
             File target = model(app);
@@ -114,7 +131,7 @@ public final class LocalModelWork {
     Context app = context.getApplicationContext();
     busy = true;
     detail = "Verifying/loading on CPU. Native load cannot be cancelled safely here.";
-    WORKER.execute(
+    worker().execute(
         () -> {
           try {
             LocalGemma.load(
@@ -132,7 +149,7 @@ public final class LocalModelWork {
   public static synchronized void unload() {
     if (busy) return;
     busy = true;
-    WORKER.execute(
+    worker().execute(
         () -> {
           try {
             LocalGemma.unload();
