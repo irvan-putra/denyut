@@ -3,6 +3,7 @@ package com.vanipy.denyut;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.annotation.TargetApi;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -147,10 +148,16 @@ public class MainActivity extends Activity {
    */
   void startBot(Intent intent, int sdk) {
     if (sdk >= 26) {
-      startForegroundService(intent);
+      startInForeground(intent);
     } else {
       startService(intent);
     }
+  }
+
+  /** The API 26 call on its own, annotated so lint can see the level the branch guarantees. */
+  @TargetApi(26)
+  private void startInForeground(Intent intent) {
+    startForegroundService(intent);
   }
 
   /**
