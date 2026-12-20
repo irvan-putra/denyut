@@ -198,6 +198,33 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # A model file does not belong in git, and a release asset caps at 2 GB, so the Hub is where
+      # the artifact lives. Cached by size, so a rerun downloads nothing.
+      - name: Cache the model file
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/denyut/models/gemma3-270m-it-q8.litertlm
+          key: denyut-model-gemma3-270m-it-q8-304005120
+      - name: Fetch the model file and measure it
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.cache/denyut/models
+          file=~/.cache/denyut/models/gemma3-270m-it-q8.litertlm
+          if [ ! -f "$file" ]; then
+            echo "fetching from the Hub"
+            start=$(date +%s)
+            curl -fL --retry 3 --retry-delay 5 -o "$file.part" \
+              https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8.litertlm
+            mv "$file.part" "$file"
+            echo "fetch seconds: $(( $(date +%s) - start ))"
+          else
+            echo "already cached"
+          fi
+          ls -l "$file"
+          sha256sum "$file"
+          echo "MODEL_BYTES=$(stat -c%s "$file")" >> "$GITHUB_ENV"
+          echo "MODEL_SHA256=$(sha256sum "$file" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          df -h / /tmp | sed -n '1,4p'
       - name: Run the instrumented tests on an emulator
         timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
@@ -205,7 +232,22 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: cd android && ./gradlew --no-daemon connectedDebugAndroidTest
+          script: |
+            set -euo pipefail
+            cd android
+            ./gradlew --no-daemon installDebug
+            model=~/.cache/denyut/models/gemma3-270m-it-q8.litertlm
+            adb push "$model" /data/local/tmp/model.litertlm
+            adb shell run-as com.vanipy.denyut mkdir -p files
+            adb shell run-as com.vanipy.denyut cp /data/local/tmp/model.litertlm files/model.litertlm
+            adb shell run-as com.vanipy.denyut ls -l files/model.litertlm
+            adb shell df -h /data | tail -1
+            start=$(date +%s)
+            ./gradlew --no-daemon connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.modelFile=/data/data/com.vanipy.denyut/files/model.litertlm \
+              -Pandroid.testInstrumentationRunnerArguments.modelBytes="$MODEL_BYTES" \
+              -Pandroid.testInstrumentationRunnerArguments.modelSha256="$MODEL_SHA256"
+            echo "instrumented seconds: $(( $(date +%s) - start ))"
 
   chat-test:
     timeout-minutes: 45
