@@ -61,9 +61,26 @@ need a configured model backend.
 ## Model options (decide before any cost)
 
 Chosen direction: the **local** option - a small Gemma-class model on the
-phone, text-only first, no cloud fallback, with the model downloaded
-explicitly and never bundled in the APK. Hosted options were passed over
-because of API terms and subscription cost; see the research notes below.
+phone, text-only first, no cloud fallback, with the model imported explicitly
+and never bundled in the APK. Hosted options were passed over because of API
+terms and subscription cost; see the research notes below.
+
+Chosen model (2026-12-20): **Gemma 3 270M instruction-tuned**, the
+`gemma3-270m-it-q8.litertlm` file from `litert-community/gemma-3-270m-it` on
+the Hugging Face Hub, 304,005,120 bytes, revision `9d20932`. Its size and
+SHA-256 are the ones the downloaded artifact had, measured in CI rather than
+copied from a page, and the app refuses any file that does not match both. How
+that works, and what was verified doing it, is in
+[docs/model-delivery.md](docs/model-delivery.md).
+
+What a 0.27B model can do: follow a short instruction, answer a plain question,
+and keep a reply to a sentence or two. What it cannot do: hold a long
+conversation, reason through several steps, or reliably follow a long checklist.
+It was chosen as the smallest model this engine can load, so the load path could
+be proved on a real device; the larger Gemma 4 E2B files are the same code path
+when a phone that can hold 2.5 GB is the target. On an emulator with no GPU it
+loaded in 2.7 s and answered a short question in 9.6 s; nothing has been measured
+on a phone yet.
 
 - **none** (default): commands + reminders, fully free.
 - **local**: llama.cpp's OpenAI-compatible server on your own hardware.
