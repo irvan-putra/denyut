@@ -18,7 +18,7 @@ import java.util.concurrent.locks.ReentrantLock;
  */
 public final class LocalGemma {
   private static final ReentrantLock LOCK = new ReentrantLock();
-  private static Engine engine;
+  private static EngineHandle engine;
   private static final boolean ACTIVATION_REVIEWED = false;
   private static volatile String state = "unloaded";
   private static final int MAX_INPUT_CHARS = 1500;
@@ -34,48 +34,102 @@ public final class LocalGemma {
     if (!ACTIVATION_REVIEWED)
       throw new IllegalStateException(
           "Local activation is gated pending owner UI and runtime review");
+    loadVerified(new File(modelPath), new File(cachePath), ModelFile::verify, LocalGemma::litert);
+  }
+
+  /**
+   * The load once the gate is open: verify the file, make the cache, build the engine. Package
+   * private because the real file is 2.59 GB and the real engine needs a native runtime, so this is
+   * the only way the work behind the gate is ever measured.
+   */
+  static void loadVerified(File file, File cache, Verifier verifier, EngineFactory factory)
+      throws Exception {
     if (!LOCK.tryLock()) throw new IllegalStateException("Local model is busy");
     try {
       if (engine != null) throw new IllegalStateException("Unload model first");
-      File file = new File(modelPath);
       state = "verifying";
       try {
-        ModelFile.verify(file);
+        verifier.verify(file);
       } // exact size + SHA256, no network
       catch (Exception failure) {
         state = "unloaded";
         throw failure;
       }
-      File cache = new File(cachePath);
       if (!cache.isDirectory() && !cache.mkdirs()) {
         state = "unloaded";
         throw new IllegalStateException("Cache unavailable");
       }
       state = "loading";
-      initialize(
-          () ->
-              new Engine(
-                  new EngineConfig(
-                      file.getCanonicalPath(),
-                      new Backend.CPU(2, null),
-                      null,
-                      null,
-                      1024,
-                      null,
-                      cache.getCanonicalPath())));
+      initialize(factory);
     } finally {
       LOCK.unlock();
     }
   }
 
+  /** What a file has to pass before it is loaded. Production is ModelFile.verify. */
+  interface Verifier {
+    void verify(File file) throws Exception;
+  }
+
+  /**
+   * What the app needs from an engine. LitertLM's Engine is behind this, and nothing else in the
+   * app names it, so the load, generate and unload paths can be measured without a native runtime.
+   */
+  interface EngineHandle {
+    void initialize();
+
+    String send(ConversationConfig config, String text);
+
+    void close();
+  }
+
+  /** The engine as a device builds it. The only place the runtime is constructed. */
+  private static EngineHandle litert(File model, File cache) throws Exception {
+    return new LitertEngine(
+        new EngineConfig(
+            model.getCanonicalPath(),
+            new Backend.CPU(2, null),
+            null,
+            null,
+            1024,
+            null,
+            cache.getCanonicalPath()));
+  }
+
+  /** LitertLM's engine, wrapped so the app owns the shape it drives. */
+  private static final class LitertEngine implements EngineHandle {
+    private final Engine engine;
+
+    LitertEngine(EngineConfig config) {
+      engine = new Engine(config);
+    }
+
+    @Override
+    public void initialize() {
+      engine.initialize();
+    }
+
+    @Override
+    public String send(ConversationConfig config, String text) {
+      try (Conversation conversation = engine.createConversation(config)) {
+        return conversation.sendMessage(text).toString();
+      }
+    }
+
+    @Override
+    public void close() {
+      engine.close();
+    }
+  }
+
   interface EngineFactory {
-    Engine create() throws Exception;
+    EngineHandle create() throws Exception;
   }
 
   // Called under LOCK by load. Package-private seam tests constructor failure
   // without model weights. Never invoked by an exported intent/chat command.
   static void initialize(EngineFactory factory) throws Exception {
-    Engine candidate = null;
+    EngineHandle candidate = null;
     state = "loading";
     try {
       candidate = factory.create();
@@ -119,8 +173,8 @@ public final class LocalGemma {
               false,
               128,
               new ThinkingConfig(false));
-      try (Conversation conversation = engine.createConversation(config)) {
-        return conversation.sendMessage(text).toString();
+      try {
+        return engine.send(config, text);
       } catch (Throwable failure) {
         throw new IllegalStateException("Local generation failed");
       } finally {
