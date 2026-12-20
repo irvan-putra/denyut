@@ -10,8 +10,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import com.chaquo.python.Python;
-import com.chaquo.python.android.AndroidPlatform;
 import java.io.InputStream;
 import java.util.List;
 
@@ -24,9 +22,7 @@ public class MainActivity extends Activity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    if (!Python.isStarted()) {
-      Python.start(new AndroidPlatform(this));
-    }
+    PythonBridge.start(this);
 
     LinearLayout layout = new LinearLayout(this);
     layout.setOrientation(LinearLayout.VERTICAL);
@@ -98,27 +94,30 @@ public class MainActivity extends Activity {
       new Thread(
               () -> {
                 try {
-                  for (int i = 0; i < 90 && !Python.isStarted(); i++) {
+                  for (int i = 0; i < 90 && !PythonBridge.started(); i++) {
                     Thread.sleep(1000);
                   }
-                  Python.getInstance().getModule("android_bot").callAttr("ci_autosetup");
+                  PythonBridge.call("android_bot", "ci_autosetup");
                 } catch (Exception ignored) {
                 }
               })
           .start();
     }
     selftestBtn.setOnClickListener(
-        v ->
-            statusView.setText(
-                Python.getInstance().getModule("bootstrap").callAttr("selftest").toString()));
+        v -> {
+          try {
+            statusView.setText(PythonBridge.call("bootstrap", "selftest"));
+          } catch (Exception e) {
+            statusView.setText("Self-test failed: " + e);
+          }
+        });
 
     handler.post(
         new Runnable() {
           @Override
           public void run() {
             try {
-              statusView.setText(
-                  "Status: " + Python.getInstance().getModule("android_bot").callAttr("status"));
+              statusView.setText("Status: " + PythonBridge.call("android_bot", "status"));
             } catch (Exception e) {
               statusView.setText("Status: unavailable (" + e + ")");
             }

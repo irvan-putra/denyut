@@ -8,8 +8,6 @@ import android.app.Service;
 import android.content.Intent;
 import android.os.Build;
 import android.os.IBinder;
-import com.chaquo.python.Python;
-import com.chaquo.python.android.AndroidPlatform;
 import java.io.File;
 
 /**
@@ -53,9 +51,7 @@ public class BotService extends Service {
     startForeground(NOTIFICATION_ID, notification);
 
     if (botThread == null || !botThread.isAlive()) {
-      if (!Python.isStarted()) {
-        Python.start(new AndroidPlatform(this));
-      }
+      PythonBridge.start(this);
       File files = getFilesDir();
       String accountsDir = new File(files, "accounts").getAbsolutePath();
       String storeDir = new File(files, "store").getAbsolutePath();
@@ -69,10 +65,12 @@ public class BotService extends Service {
       }
       botThread =
           new Thread(
-              () ->
-                  Python.getInstance()
-                      .getModule("android_bot")
-                      .callAttr("serve", accountsDir, storeDir, rpcServer));
+              () -> {
+                try {
+                  PythonBridge.call("android_bot", "serve", accountsDir, storeDir, rpcServer);
+                } catch (Exception ignored) {
+                }
+              });
       botThread.start();
     }
     return START_STICKY;
@@ -81,8 +79,8 @@ public class BotService extends Service {
   @Override
   public void onDestroy() {
     try {
-      if (Python.isStarted()) {
-        Python.getInstance().getModule("android_bot").callAttr("stop");
+      if (PythonBridge.started()) {
+        PythonBridge.call("android_bot", "stop");
       }
     } catch (Exception ignored) {
     }

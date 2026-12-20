@@ -1,0 +1,103 @@
+package com.vanipy.denyut;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import android.app.NotificationManager;
+import android.content.Context;
+import java.io.File;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+/**
+ * The foreground service: its channel, the bot thread, and what it does when the binary is gone.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class BotServiceTest {
+
+  private final List<String> calls = new ArrayList<>();
+
+  @Before
+  public void standInForPython() {
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          calls.add(module + "." + attr);
+          return "";
+        });
+  }
+
+  @After
+  public void removeStand() {
+    PythonBridge.useForTest(null);
+  }
+
+  private static Context context() {
+    return RuntimeEnvironment.getApplication();
+  }
+
+  private static void nativeBinary(boolean executable) throws Exception {
+    File dir = Files.createTempDirectory("native").toFile();
+    File exe = new File(dir, "librpcserver.so");
+    assertTrue(exe.createNewFile());
+    assertTrue(exe.setExecutable(executable, false));
+    context().getApplicationInfo().nativeLibraryDir = dir.getAbsolutePath();
+  }
+
+  @Test
+  public void theServiceCreatesItsNotificationChannel() {
+    Robolectric.buildService(BotService.class).create();
+    NotificationManager manager = context().getSystemService(NotificationManager.class);
+    assertNotNull(manager.getNotificationChannel(BotService.CHANNEL_ID));
+  }
+
+  @Test
+  public void aMissingBinaryStopsTheServiceStartingTheBot() {
+    context().getApplicationInfo().nativeLibraryDir =
+        new File(context().getFilesDir(), "nothing-here").getAbsolutePath();
+    BotService service = Robolectric.buildService(BotService.class).create().get();
+    RuntimeException thrown =
+        assertThrows(RuntimeException.class, () -> service.onStartCommand(null, 0, 0));
+    assertTrue(thrown.getMessage().contains("rpc-server missing"));
+  }
+
+  @Test
+  public void startingRunsTheBotOnItsOwnThreadAndStoppingAsksPythonToStop() throws Exception {
+    nativeBinary(true);
+    BotService service = Robolectric.buildService(BotService.class).create().get();
+    assertEquals(BotService.START_STICKY, service.onStartCommand(null, 0, 0));
+    for (int i = 0; i < 50 && !calls.contains("android_bot.serve"); i++) Thread.sleep(20);
+    assertTrue("the bot thread asks Python to serve", calls.contains("android_bot.serve"));
+
+    service.onDestroy();
+    assertTrue("stopping asks Python to stop", calls.contains("android_bot.stop"));
+  }
+
+  @Test
+  public void aSecondStartDoesNotStartASecondThread() throws Exception {
+    nativeBinary(true);
+    BotService service = Robolectric.buildService(BotService.class).create().get();
+    service.onStartCommand(null, 0, 0);
+    service.onStartCommand(null, 0, 0);
+    Thread.sleep(100);
+    assertEquals(1, calls.stream().filter("android_bot.serve"::equals).count());
+  }
+
+  @Test
+  public void destroyingWithoutPythonStartedDoesNothing() {
+    PythonBridge.useForTest(null);
+    BotService service = Robolectric.buildService(BotService.class).create().get();
+    service.onDestroy();
+  }
+}

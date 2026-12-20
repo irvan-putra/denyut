@@ -7,7 +7,6 @@ import android.os.Handler;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import com.chaquo.python.Python;
 import org.json.JSONArray;
 
 /** Owner-only UI. No chat command, exported load intent or download client. */
@@ -57,9 +56,7 @@ public final class LocalModelControls {
             new Thread(
                     () -> {
                       try {
-                        Python.getInstance()
-                            .getModule("android_bot")
-                            .callAttr("revoke_local_owner");
+                        PythonBridge.call("android_bot", "revoke_local_owner");
                       } catch (Exception ignored) {
                       }
                     },
@@ -111,11 +108,7 @@ public final class LocalModelControls {
             () -> {
               try {
                 JSONArray choices =
-                    new JSONArray(
-                        Python.getInstance()
-                            .getModule("android_bot")
-                            .callAttr("local_owner_choices")
-                            .toString());
+                    new JSONArray(PythonBridge.call("android_bot", "local_owner_choices"));
                 String[] labels = new String[choices.length()];
                 for (int i = 0; i < labels.length; i++)
                   labels[i] = choices.getJSONObject(i).getString("label");
@@ -160,14 +153,12 @@ public final class LocalModelControls {
                                                         boolean ok = false;
                                                         try {
                                                           ok =
-                                                              Python.getInstance()
-                                                                  .getModule("android_bot")
-                                                                  .callAttr(
-                                                                      "select_local_owner",
-                                                                      choices
-                                                                          .getJSONObject(which)
-                                                                          .getString("token"))
-                                                                  .toBoolean();
+                                                              PythonBridge.callBool(
+                                                                  "android_bot",
+                                                                  "select_local_owner",
+                                                                  choices
+                                                                      .getJSONObject(which)
+                                                                      .getString("token"));
                                                         } catch (Exception ignored) {
                                                         }
                                                         final boolean success = ok;

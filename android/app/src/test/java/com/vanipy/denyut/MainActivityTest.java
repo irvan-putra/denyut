@@ -1,0 +1,253 @@
+package com.vanipy.denyut;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.AlertDialog;
+import android.app.Application;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowApplication;
+
+/**
+ * The home screen: the buttons, the status loop and the notices pager, with Python stood in for.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class MainActivityTest {
+
+  private final List<String> calls = new ArrayList<>();
+  private CountDownLatch autosetup = new CountDownLatch(1);
+
+  private void installStand(String status, String selftest) {
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          calls.add(module + "." + attr);
+          if ("status".equals(attr)) return status;
+          if ("selftest".equals(attr)) return selftest;
+          if ("ci_autosetup".equals(attr)) {
+            autosetup.countDown();
+            return "";
+          }
+          if ("local_owner_choices".equals(attr)) return "[]";
+          return "";
+        });
+  }
+
+  @Before
+  public void standInForPython() {
+    installStand("bot idle", "self-test ok");
+  }
+
+  @After
+  public void removeStand() {
+    PythonBridge.useForTest(null);
+  }
+
+  private static MainActivity build(Intent intent) {
+    return Robolectric.buildActivity(MainActivity.class, intent).setup().get();
+  }
+
+  private static MainActivity build() {
+    return build(new Intent());
+  }
+
+  private static List<Button> buttons(MainActivity activity) {
+    ViewGroup content = activity.findViewById(android.R.id.content);
+    List<Button> found = new ArrayList<>();
+    collect(content, found);
+    return found;
+  }
+
+  private static void collect(ViewGroup group, List<Button> found) {
+    for (int i = 0; i < group.getChildCount(); i++) {
+      View child = group.getChildAt(i);
+      if (child instanceof Button) found.add((Button) child);
+      else if (child instanceof ViewGroup) collect((ViewGroup) child, found);
+    }
+  }
+
+  private static Button buttonStartingWith(MainActivity activity, String prefix) {
+    for (Button button : buttons(activity)) {
+      if (button.getText().toString().startsWith(prefix)) return button;
+    }
+    throw new AssertionError("no button starting with " + prefix);
+  }
+
+  private static TextView status(MainActivity activity) {
+    ViewGroup content = activity.findViewById(android.R.id.content);
+    return (TextView) ((ViewGroup) ((ViewGroup) content.getChildAt(0)).getChildAt(0)).getChildAt(0);
+  }
+
+  @Test
+  public void theScreenOffersEveryControl() {
+    MainActivity activity = build();
+    List<Button> buttons = buttons(activity);
+    // start, stop, self-test, demo, then the six local-model controls, then the notices button.
+    assertEquals(11, buttons.size());
+    assertEquals("Start bot", buttons.get(0).getText());
+    assertEquals("Stop bot", buttons.get(1).getText());
+    assertEquals("Run self-test", buttons.get(2).getText());
+    assertTrue(buttons.get(3).getText().toString().startsWith("Widget demo data: OFF"));
+    assertEquals("Third-party licenses and notices", buttons.get(10).getText());
+  }
+
+  @Test
+  public void theStatusLoopAsksPythonAndShowsTheAnswer() {
+    MainActivity activity = build();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertEquals("Status: bot idle", status(activity).getText().toString());
+    assertTrue(calls.contains("android_bot.status"));
+  }
+
+  @Test
+  public void aStatusThatFailsIsShownRatherThanCrashing() {
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          throw new IllegalStateException("no interpreter");
+        });
+    MainActivity activity = build();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(status(activity).getText().toString().startsWith("Status: unavailable"));
+  }
+
+  @Test
+  public void theSelfTestButtonShowsWhatPythonSaid() {
+    MainActivity activity = build();
+    buttonStartingWith(activity, "Run self-test").performClick();
+    assertEquals("self-test ok", status(activity).getText().toString());
+    assertTrue(calls.contains("bootstrap.selftest"));
+  }
+
+  @Test
+  public void aSelfTestThatThrowsIsReported() {
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          if ("selftest".equals(attr)) throw new IllegalStateException("broken");
+          return "bot idle";
+        });
+    MainActivity activity = build();
+    buttonStartingWith(activity, "Run self-test").performClick();
+    assertTrue(status(activity).getText().toString().startsWith("Self-test failed"));
+  }
+
+  @Test
+  public void theDemoButtonFlipsTheSwitchAndItsOwnLabel() {
+    MainActivity activity = build();
+    Button demo = buttonStartingWith(activity, "Widget demo data");
+    demo.performClick();
+    assertTrue(DemoMode.isOn(activity));
+    assertTrue(demo.getText().toString().startsWith("Widget demo data: ON"));
+    demo.performClick();
+    assertFalse(DemoMode.isOn(activity));
+    assertTrue(demo.getText().toString().startsWith("Widget demo data: OFF"));
+  }
+
+  @Test
+  public void startAndStopAskForTheBotService() {
+    MainActivity activity = build();
+    Application app = RuntimeEnvironment.getApplication();
+    ShadowApplication shadow = shadowOf(app);
+    buttonStartingWith(activity, "Start bot").performClick();
+    Intent started = shadow.getNextStartedService();
+    assertNotNull(started);
+    assertEquals(BotService.class.getName(), started.getComponent().getClassName());
+    buttonStartingWith(activity, "Stop bot").performClick();
+  }
+
+  @Test
+  public void theDebugAutostartExtraStartsTheBotThroughTheSamePath() {
+    Intent intent = new Intent();
+    intent.putExtra("autostart_bot", true);
+    build(intent);
+    Intent started = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+    assertNotNull("the debug extra starts the service", started);
+    assertEquals(BotService.class.getName(), started.getComponent().getClassName());
+  }
+
+  @Test
+  public void theDebugAutosetupExtraAsksPythonToConfigureAnAccount() throws Exception {
+    Intent intent = new Intent();
+    intent.putExtra("autosetup_bot", true);
+    build(intent);
+    assertTrue("ci_autosetup is called", autosetup.await(5, TimeUnit.SECONDS));
+  }
+
+  @Test
+  public void theNoticesButtonPagesThroughTheBundledLicences() {
+    MainActivity activity = build();
+    buttonStartingWith(activity, "Third-party licenses").performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    AlertDialog dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+    assertNotNull(dialog);
+    assertTrue(dialog.isShowing());
+
+    Button next = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+    Button previous = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+    assertFalse("the first page has no previous", previous.isEnabled());
+    assertTrue(next.isEnabled());
+
+    next.performClick();
+    assertTrue(previous.isEnabled());
+
+    while (next.isEnabled()) next.performClick();
+    assertFalse("the last page has no next", next.isEnabled());
+
+    previous.performClick();
+    assertTrue(next.isEnabled());
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+  }
+
+  @Test
+  public void aSecondNoticesTapWhileLoadingIsIgnored() {
+    MainActivity activity = build();
+    Button notices = buttonStartingWith(activity, "Third-party licenses");
+    notices.performClick();
+    notices.performClick();
+    shadowOf(Looper.getMainLooper()).idle();
+    assertNotNull(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog());
+  }
+
+  @Test
+  public void aPickedModelFileStartsTheImport() {
+    MainActivity activity = build();
+    Intent data = new Intent();
+    data.setData(Uri.parse("content://downloads/all/1"));
+    activity.onActivityResult(LocalModelControls.PICK_MODEL, MainActivity.RESULT_OK, data);
+    assertTrue(LocalModelWork.busy() || LocalModelWork.status().contains("Import"));
+  }
+
+  @Test
+  public void aResultForAnotherRequestIsIgnored() {
+    MainActivity activity = build();
+    activity.onActivityResult(9999, MainActivity.RESULT_OK, new Intent());
+    assertFalse(LocalModelWork.busy());
+  }
+
+  @Test
+  public void leavingTheScreenDetachesTheControlsAndComingBackReattaches() {
+    MainActivity activity = build();
+    activity.onStart();
+    activity.onStop();
+  }
+}
