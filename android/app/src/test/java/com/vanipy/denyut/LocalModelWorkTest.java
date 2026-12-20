@@ -192,6 +192,45 @@ public class LocalModelWorkTest {
   }
 
   @Test
+  public void nothingIsImportedUntilAFileIs() throws Exception {
+    LocalModelWork.useForTest(true, worker(), null);
+    assertFalse("no file yet", LocalModelWork.imported(app()));
+
+    File model = new File(app().getFilesDir(), "local-model/gemma4-e2b.litertlm");
+    File directory = model.getParentFile();
+    assertTrue("the directory exists", directory.isDirectory() || directory.mkdirs());
+    assertTrue("a file of that name counts as imported", model.createNewFile());
+    assertTrue(LocalModelWork.imported(app()));
+  }
+
+  @Test
+  public void anImportClearsTheAbandonedPartialFilesItLeftBehind() throws Exception {
+    LocalModelWork.useForTest(true, worker(), Long.MAX_VALUE / 2);
+    File directory = new File(app().getFilesDir(), "local-model");
+    assertTrue(directory.isDirectory() || directory.mkdirs());
+    File stale = new File(directory, "model-import-leftover.part");
+    assertTrue(stale.createNewFile());
+
+    LocalModelWork.importSelected(app(), Uri.fromFile(smallFile()));
+    awaitIdle();
+
+    assertFalse("the abandoned partial import is gone", stale.exists());
+  }
+
+  @Test
+  public void anImportOfAFileThatIsTheRightSizeReachesTheCopy() throws Exception {
+    File source = smallFile();
+    LocalModelWork.useForTest(true, worker(), source.length());
+
+    LocalModelWork.importSelected(app(), Uri.fromFile(source));
+    awaitIdle();
+
+    assertTrue(
+        "the copy is attempted and its failure reported, not swallowed",
+        LocalModelWork.status().contains("Import failed; previous file kept."));
+  }
+
+  @Test
   public void cancellingWhenNothingIsImportingDoesNothing() {
     LocalModelWork.cancelImport();
 

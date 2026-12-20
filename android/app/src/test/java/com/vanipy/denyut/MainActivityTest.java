@@ -344,6 +344,34 @@ public class MainActivityTest {
   }
 
   @Test
+  public void theDemoLabelIsAlreadyOnWhenTheSwitchIsOn() {
+    DemoMode.set(RuntimeEnvironment.getApplication(), true);
+    MainActivity activity = build();
+
+    Button demo = buttonStartingWith(activity, "Widget demo data");
+
+    assertTrue(demo.getText().toString().startsWith("Widget demo data: ON"));
+    DemoMode.set(activity, false);
+  }
+
+  @Test
+  public void loadedNoticesGoStraightToThePager() throws Exception {
+    MainActivity activity = build();
+
+    activity.showLoadedNotices(Arrays.asList("one page", "another page"));
+
+    assertTrue(awaitPager().isShowing());
+  }
+
+  @Test
+  public void theAutosetupWaitGivesUpWhenPythonNeverStarts() {
+    PythonBridge.useForTest(null);
+    MainActivity activity = build();
+
+    activity.ciAutosetup(1);
+  }
+
+  @Test
   public void aPickedModelFileStartsTheImport() throws Exception {
     MainActivity activity = build();
     Intent data = new Intent();

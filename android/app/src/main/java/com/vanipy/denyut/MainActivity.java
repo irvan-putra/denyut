@@ -80,17 +80,7 @@ public class MainActivity extends Activity {
     // securejoin invite to logcat, so CI can drive a real setup +
     // chat round trip. Ignored by release builds like autostart_bot.
     if (honours(BuildConfig.DEBUG, getIntent(), "autosetup_bot")) {
-      new Thread(
-              () -> {
-                try {
-                  for (int i = 0; i < 90 && !PythonBridge.started(); i++) {
-                    Thread.sleep(1000);
-                  }
-                  PythonBridge.call("android_bot", "ci_autosetup");
-                } catch (Exception ignored) {
-                }
-              })
-          .start();
+      new Thread(() -> ciAutosetup(90)).start();
     }
     selftestBtn.setOnClickListener(
         v -> {
@@ -174,6 +164,20 @@ public class MainActivity extends Activity {
       return NoticePages.read(source.open(), 5000);
     } catch (Exception ignored) {
       return null;
+    }
+  }
+
+  /**
+   * The CI-only wait for the bot to come up, then the setup call. Package-private and counted so a
+   * test can watch it give up in a second rather than ninety.
+   */
+  void ciAutosetup(int attempts) {
+    try {
+      for (int i = 0; i < attempts && !PythonBridge.started(); i++) {
+        Thread.sleep(1000);
+      }
+      PythonBridge.call("android_bot", "ci_autosetup");
+    } catch (Exception ignored) {
     }
   }
 
