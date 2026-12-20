@@ -224,9 +224,9 @@ public class MainActivityTest {
   }
 
   /**
-   * The bundled notices are one 2 MB asset of a few hundred pages, so the pager is driven here
-   * with a short list: the rule under test is where the buttons may move, not how many pages the
-   * licence text happens to need.
+   * The bundled notices are one 2 MB asset of a few hundred pages, so the pager is driven here with
+   * a short list: the rule under test is where the buttons may move, not how many pages the licence
+   * text happens to need.
    */
   @Test
   public void theNoticesPagerMovesOnlyWhereThereIsAPage() throws Exception {
