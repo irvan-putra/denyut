@@ -26,7 +26,9 @@ def main(argv):
             missed_lines = []
             missed_branches = []
             for line in found.findall("line"):
-                if int(line.get("mi", "0")) > 0:
+                # A line with some covered instructions is partially covered and counts as covered;
+                # only a line with none is missing, and a branch is missing when mb is above zero.
+                if int(line.get("ci", "0")) == 0:
                     missed_lines.append(line.get("nr"))
                 if int(line.get("mb", "0")) > 0:
                     missed_branches.append(line.get("nr"))
