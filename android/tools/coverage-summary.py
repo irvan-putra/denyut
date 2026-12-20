@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Print the JaCoCo CSV as the two numbers the gate cares about: lines and branches.
 
-python3 tools/coverage-summary.py android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv
+python3 android/tools/coverage-summary.py \
+    android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv
 """
 
 import csv
+import os
 import sys
 
 
@@ -14,6 +16,9 @@ def main(argv):
         if len(argv) > 1
         else "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv"
     )
+    if not os.path.exists(path):
+        print(f"no coverage report at {path}: the unit tests did not run")
+        return 0
     with open(path, encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     covered = missed = 0

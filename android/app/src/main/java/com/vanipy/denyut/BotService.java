@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.os.Build;
 import android.os.IBinder;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
@@ -23,9 +24,13 @@ public class BotService extends Service {
   @Override
   public void onCreate() {
     super.onCreate();
-    NotificationChannel channel =
-        new NotificationChannel(CHANNEL_ID, "Denyut bot", NotificationManager.IMPORTANCE_LOW);
-    getSystemService(NotificationManager.class).createNotificationChannel(channel);
+    // Channels arrived in Android 8 (API 26) and this app still runs on 7 (API 24), so the
+    // channel is created only where it exists. Without the guard the service died on start.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      NotificationChannel channel =
+          new NotificationChannel(CHANNEL_ID, "Denyut bot", NotificationManager.IMPORTANCE_LOW);
+      getSystemService(NotificationManager.class).createNotificationChannel(channel);
+    }
   }
 
   @Override
@@ -33,8 +38,12 @@ public class BotService extends Service {
     Intent openApp = new Intent(this, MainActivity.class);
     PendingIntent pending =
         PendingIntent.getActivity(this, 0, openApp, PendingIntent.FLAG_IMMUTABLE);
+    Notification.Builder builder =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(this, CHANNEL_ID)
+            : new Notification.Builder(this);
     Notification notification =
-        new Notification.Builder(this, CHANNEL_ID)
+        builder
             .setContentTitle("denyut")
             .setContentText("Assistant bot is running")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
