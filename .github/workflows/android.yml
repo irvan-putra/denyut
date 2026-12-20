@@ -63,55 +63,6 @@ jobs:
           python3 android/tools/coverage-summary.py
           python3 android/tools/coverage-missed.py
           python3 android/tools/coverage-missed.py android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml ModelFile.java
-      - name: JaCoCo exec contents for ModelFile
-        if: always()
-        timeout-minutes: 5
-        run: |
-          python3 - <<'PROBE'
-          import glob
-          import re
-          import xml.etree.ElementTree as ET
-
-          pattern = re.compile(rb"com/vanipy/denyut/[A-Za-z0-9_$/]+")
-          model = re.compile(rb"com/vanipy/denyut/ModelFile[A-Za-z0-9_$/]*")
-          for path in sorted(
-              glob.glob(
-                  "android/app/build/outputs/unit_test_code_coverage/debugUnitTest/*.exec"
-              )
-          ):
-              data = open(path, "rb").read()
-              names = {m.group() for m in pattern.finditer(data)}
-              print(path, "bytes", len(data), "classes named", len(names))
-              print("first bytes", data[:8].hex())
-              for hit in model.finditer(data):
-                  i = hit.end()
-                  size = 0
-                  shift = 0
-                  while i < len(data):
-                      c = data[i]
-                      i += 1
-                      size |= (c & 0x7F) << shift
-                      if not c & 0x80:
-                          break
-                      shift += 7
-                  bits = data[i : i + size]
-                  print(
-                      "  ",
-                      hit.group().decode(),
-                      "probes",
-                      size * 8,
-                      "set",
-                      sum(bin(x).count("1") for x in bits),
-                  )
-          report = "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
-          for cls in ET.parse(report).getroot().iter("class"):
-              if cls.get("name", "").endswith("ModelFile"):
-                  print(
-                      "report",
-                      cls.get("name"),
-                      [(c.get("type"), c.get("missed"), c.get("covered")) for c in cls],
-                  )
-          PROBE
       - name: Upload widget snapshots
         uses: actions/upload-artifact@v4
         with:
