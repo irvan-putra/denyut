@@ -13,11 +13,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * The load the app never runs anywhere else: a real model file, the real engine, one real answer.
+ * The app's own load, run against a real model file on a device.
  *
- * <p>Everything about the file comes in as an instrumentation argument - its path, its size and its
- * SHA-256 - so nothing here trusts a number copied from a page. The job fetches the file, hashes
- * what it got, and hands those numbers over; the test refuses the file if they disagree.
+ * <p>The job fetches the artifact, measures what arrived, and hands over the path, the size and the
+ * SHA-256. This test first checks that the app's constants are the ones that arrived - so a number
+ * copied from a page fails here - then drives the same load the screen drives and asks for one
+ * answer.
  */
 @RunWith(AndroidJUnit4.class)
 public class ModelLoadTest {
@@ -26,29 +27,39 @@ public class ModelLoadTest {
     return InstrumentationRegistry.getArguments().getString(name);
   }
 
+  private static Context context() {
+    return InstrumentationRegistry.getInstrumentation().getTargetContext();
+  }
+
+  private static File modelFile() {
+    return new File(context().getFilesDir(), "local-model/gemma3-270m-it-q8.litertlm");
+  }
+
   @Test
-  public void aRealModelFileLoadsAndAnswersOneQuestion() throws Exception {
-    String path = argument("modelFile");
+  public void theAppsConstantsAreTheFileThatWasFetched() {
     String size = argument("modelBytes");
     String sha = argument("modelSha256");
-    Assume.assumeTrue("no model file was handed to this run", path != null && !path.isEmpty());
-    File model = new File(path);
-    assertTrue("the model file is there: " + path, model.isFile());
-    assertEquals("the file is the size the job measured", Long.parseLong(size), model.length());
+    Assume.assumeTrue("no model file was handed to this run", size != null && !size.isEmpty());
 
-    ModelFile.verify(model, model.length(), sha);
+    assertEquals("the app expects the size that arrived", ModelFile.EXPECTED_BYTES,
+        Long.parseLong(size));
+    assertEquals("the app expects the hash that arrived", ModelFile.EXPECTED_SHA256, sha);
+  }
 
-    Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-    File cache = new File(context.getCacheDir(), "model-load-test");
+  @Test
+  public void theAppsOwnLoadRunsAndAnswersOneQuestion() throws Exception {
+    Assume.assumeTrue("no model file was handed to this run", argument("modelFile") != null);
+    File model = modelFile();
+    assertTrue("the job put the model where the app looks: " + model, model.isFile());
+
     long started = System.currentTimeMillis();
-    LocalGemma.loadVerified(
-        model,
-        cache,
-        file -> ModelFile.verify(file, file.length(), sha),
-        () -> LocalGemma.LitertEngine.forModel(model, cache));
+    LocalModelWork.load(context());
+    for (int i = 0; i < 600 && !"ready".equals(LocalGemma.status()); i++) {
+      Thread.sleep(100);
+    }
     long loaded = System.currentTimeMillis();
+    assertEquals("the model is ready", "ready", LocalGemma.status());
     try {
-      assertEquals("ready", LocalGemma.status());
       String answer = LocalGemma.complete("Answer in one short sentence.", "What is two plus two?");
       long answered = System.currentTimeMillis();
       assertFalse("the model answered something", answer.trim().isEmpty());
@@ -60,7 +71,7 @@ public class ModelLoadTest {
               + " ANSWER="
               + answer.trim());
     } finally {
-      LocalGemma.unload();
+      LocalModelWork.unload();
     }
     assertEquals("unloaded", LocalGemma.status());
   }

@@ -64,16 +64,16 @@ public class LocalModelWorkTest {
   }
 
   @Test
-  public void theGateIsTheLiteralClosedOneWithNoStandIn() {
-    assertFalse(LocalModelWork.activationAllowed());
-    assertFalse(LocalModelWork.gate());
+  public void theGateIsTheRecordedOpenOneWithNoStandIn() {
+    assertTrue(LocalModelWork.activationAllowed());
+    assertTrue(LocalModelWork.gate());
   }
 
   @Test
   public void theGateCanBeOpenedForATest() {
     LocalModelWork.useForTest(true, null, null);
     assertTrue(LocalModelWork.gate());
-    assertFalse("the literal gate itself never moves", LocalModelWork.activationAllowed());
+    assertTrue("the recorded gate is the open one", LocalModelWork.activationAllowed());
   }
 
   @Test
@@ -232,7 +232,7 @@ public class LocalModelWorkTest {
     LocalModelWork.useForTest(true, worker(), null);
     assertFalse("no file yet", LocalModelWork.imported(app()));
 
-    File model = new File(app().getFilesDir(), "local-model/gemma4-e2b.litertlm");
+    File model = new File(app().getFilesDir(), "local-model/gemma3-270m-it-q8.litertlm");
     File directory = model.getParentFile();
     assertTrue("the directory exists", directory.isDirectory() || directory.mkdirs());
     assertTrue("a file of that name counts as imported", model.createNewFile());

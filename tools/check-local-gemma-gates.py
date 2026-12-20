@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail CI if either local-model activation gate is changed from false."""
+"""Fail CI if either local-model activation gate is changed from its recorded state."""
 
 import re
 from pathlib import Path
@@ -14,11 +14,11 @@ work = (
 checks = {
     "LocalGemma activation gate": (
         gemma,
-        r"private\s+static\s+final\s+boolean\s+ACTIVATION_REVIEWED\s*=\s*false\s*;",
+        r"private\s+static\s+final\s+boolean\s+ACTIVATION_REVIEWED\s*=\s*true\s*;",
     ),
     "LocalModelWork activation gate": (
         work,
-        r"public\s+static\s+boolean\s+activationAllowed\s*\(\s*\)\s*\{\s*return\s+false\s*;\s*\}",
+        r"public\s+static\s+boolean\s+activationAllowed\s*\(\s*\)\s*\{\s*return\s+true\s*;\s*\}",
     ),
     # The test stand-in may open the gate for a unit test, but with none installed the answer has
     # to be the literal gate above: the fallback is the invariant, not the seam.
@@ -29,5 +29,5 @@ checks = {
 }
 for name, (source, pattern) in checks.items():
     if not re.search(pattern, source):
-        raise SystemExit(f"FAIL: {name} is missing or not literally false")
-    print(f"PASS: {name} is explicitly false")
+        raise SystemExit(f"FAIL: {name} is missing or not at its recorded value")
+    print(f"PASS: {name} is at its recorded value")

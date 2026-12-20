@@ -13,16 +13,17 @@ cd "$root/android"
 
 if [ -n "${MODEL_BYTES:-}" ] && [ -f "$model" ]; then
   adb push "$model" /data/local/tmp/model.litertlm
-  adb shell run-as com.vanipy.denyut mkdir -p files
-  adb shell run-as com.vanipy.denyut cp /data/local/tmp/model.litertlm files/model.litertlm
-  adb shell run-as com.vanipy.denyut ls -l files/model.litertlm
+  adb shell run-as com.vanipy.denyut mkdir -p files/local-model
+  adb shell run-as com.vanipy.denyut cp /data/local/tmp/model.litertlm \
+    files/local-model/gemma3-270m-it-q8.litertlm
+  adb shell run-as com.vanipy.denyut ls -l files/local-model/gemma3-270m-it-q8.litertlm
   adb shell df -h /data | tail -1
   adb shell rm -f /data/local/tmp/model.litertlm
 fi
 
 start=$(date +%s)
 ./gradlew --no-daemon connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.modelFile=/data/data/com.vanipy.denyut/files/model.litertlm \
+  -Pandroid.testInstrumentationRunnerArguments.modelFile=/data/data/com.vanipy.denyut/files/local-model/gemma3-270m-it-q8.litertlm \
   -Pandroid.testInstrumentationRunnerArguments.modelBytes="${MODEL_BYTES:-}" \
   -Pandroid.testInstrumentationRunnerArguments.modelSha256="${MODEL_SHA256:-}"
 echo "instrumented seconds: $(( $(date +%s) - start ))"

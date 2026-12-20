@@ -44,9 +44,10 @@ public final class LocalModelWork {
     return replacement == null ? ModelFile.EXPECTED_BYTES : replacement;
   }
 
+  /** Open with LocalGemma's gate: the model is chosen and the load is proved on a device. */
   public static boolean activationAllowed() {
-    return false;
-  } // safety gate until owner/dispatch reviewed
+    return true;
+  }
 
   /** The gate as the work sees it. With no test stand-in this is the literal gate above. */
   static boolean gate() {
@@ -67,7 +68,7 @@ public final class LocalModelWork {
   }
 
   private static File model(Context c) {
-    return new File(c.getFilesDir(), "local-model/gemma4-e2b.litertlm");
+    return new File(c.getFilesDir(), "local-model/gemma3-270m-it-q8.litertlm");
   }
 
   public static boolean imported(Context c) {

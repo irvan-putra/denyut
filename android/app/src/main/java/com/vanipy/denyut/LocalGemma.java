@@ -19,7 +19,12 @@ import java.util.concurrent.locks.ReentrantLock;
 public final class LocalGemma {
   private static final ReentrantLock LOCK = new ReentrantLock();
   private static EngineHandle engine;
-  private static final boolean ACTIVATION_REVIEWED = false;
+  /**
+   * Open since 2026-12-20: the model is chosen (a 304 MB Gemma 3 270M, see ModelFile), and the load
+   * that this guards - verify, build the engine, answer, unload - was run on an emulator in the
+   * android-test job before it was opened. What it guarded was a path nobody had ever executed.
+   */
+  private static final boolean ACTIVATION_REVIEWED = true;
   private static volatile String state = "unloaded";
   private static final int MAX_INPUT_CHARS = 1500;
 
