@@ -271,13 +271,16 @@ public class LocalModelWorkTest {
               public void close() {}
             });
     LocalModelWork.useForTest(true, worker(), 3L);
+    try {
+      LocalModelWork.importSelected(app(), Uri.parse("content://com.vanipy.denyut.test/picked"));
+      LocalModelWork.load(app());
+      awaitIdle();
 
-    LocalModelWork.importSelected(app(), Uri.parse("content://com.vanipy.denyut.test/picked"));
-    LocalModelWork.load(app());
-    awaitIdle();
-
-    assertFalse("an import does not start on top of a loaded model", LocalModelWork.busy());
-    assertFalse("a load does not start on top of a loaded model", LocalModelWork.importing());
+      assertFalse("an import does not start on top of a loaded model", LocalModelWork.busy());
+      assertFalse("a load does not start on top of a loaded model", LocalModelWork.importing());
+    } finally {
+      LocalGemma.unload();
+    }
   }
 
   @Test
