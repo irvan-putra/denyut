@@ -227,6 +227,22 @@ public class LocalGemmaTest {
   }
 
   @Test
+  public void anEngineThatFailsToStartAndAlsoFailsToCloseIsStillReported() {
+    FakeEngine engine =
+        new FakeEngine(
+            "x",
+            new IllegalStateException("no native runtime"),
+            null,
+            new IllegalStateException("cannot close"));
+
+    IllegalStateException thrown =
+        assertThrows(IllegalStateException.class, () -> LocalGemma.initialize(() -> engine));
+
+    assertTrue(thrown.getMessage().contains("load failed"));
+    assertEquals("unloaded", LocalGemma.status());
+  }
+
+  @Test
   public void anEngineThatFailsToBuildLeavesTheModelUnloaded() {
     IllegalStateException thrown =
         assertThrows(

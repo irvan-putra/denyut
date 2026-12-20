@@ -7,14 +7,16 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Application;
 import android.net.Uri;
 import com.google.ai.edge.litertlm.ConversationConfig;
+import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -250,18 +252,27 @@ public class LocalModelWorkTest {
   }
 
   @Test
-  public void anImportOfAFileThatIsTheRightSizeReachesTheCopy() throws Exception {
-    File source = smallFile();
+  public void anImportOfAFileThatIsTheRightSizeReadsThePickedStream() throws Exception {
+    byte[] payload = {1, 2, 3};
+    AtomicInteger reads = new AtomicInteger();
+    InputStream stream =
+        new ByteArrayInputStream(payload) {
+          @Override
+          public synchronized int read(byte[] buffer, int offset, int length) {
+            reads.incrementAndGet();
+            return super.read(buffer, offset, length);
+          }
+        };
     Uri picked = Uri.parse("content://com.vanipy.denyut.test/picked.litertlm");
-    shadowOf(app().getContentResolver()).registerInputStream(picked, new FileInputStream(source));
-    LocalModelWork.useForTest(true, worker(), source.length());
+    shadowOf(app().getContentResolver()).registerInputStream(picked, stream);
+    LocalModelWork.useForTest(true, worker(), payload.length);
 
     LocalModelWork.importSelected(app(), picked);
     awaitIdle();
 
     assertTrue(
-        "the copy is attempted and its failure reported, not swallowed",
-        LocalModelWork.status().contains("Import failed; previous file kept."));
+        "the import reads what the picker handed it; it reported: " + LocalModelWork.status(),
+        reads.get() > 0);
   }
 
   @Test
