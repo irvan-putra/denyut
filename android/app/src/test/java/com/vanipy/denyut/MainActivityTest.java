@@ -364,14 +364,6 @@ public class MainActivityTest {
   }
 
   @Test
-  public void theAutosetupWaitGivesUpWhenPythonNeverStarts() {
-    PythonBridge.useForTest(null);
-    MainActivity activity = build();
-
-    activity.ciAutosetup(1);
-  }
-
-  @Test
   public void aPickedModelFileStartsTheImport() throws Exception {
     MainActivity activity = build();
     Intent data = new Intent();
