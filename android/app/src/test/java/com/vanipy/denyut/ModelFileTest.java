@@ -170,6 +170,16 @@ public class ModelFileTest {
   }
 
   @Test
+  public void thePublicCheckIsTheOneTheAppCalls() throws Exception {
+    File small = new File(tempDir(), "not-the-model.litertlm");
+    Files.write(small.toPath(), payload());
+
+    IOException thrown = assertThrows(IOException.class, () -> ModelFile.verify(small));
+
+    assertTrue(thrown.getMessage().contains("Unexpected model size"));
+  }
+
+  @Test
   public void thePublicImportChecksAgainstTheRealModelSize() throws Exception {
     File destination = new File(tempDir(), "model.litertlm");
     assertThrows(
