@@ -184,9 +184,6 @@ public class ModelFileTest {
     File destination = new File(tempDir(), "model.litertlm");
     assertThrows(
         IOException.class,
-        () -> ModelFile.importSelected(new ByteArrayInputStream(payload()), destination));
-    assertThrows(
-        IOException.class,
         () -> ModelFile.importSelected(new ByteArrayInputStream(payload()), destination, null));
     assertFalse(destination.exists());
   }

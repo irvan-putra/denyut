@@ -43,10 +43,6 @@ public final class ModelFile {
    * is closed by its caller. Caller serializes model imports and ensures the destination is not
    * loaded in a native engine.
    */
-  public static void importSelected(InputStream source, File destination) throws Exception {
-    importSelected(source, destination, null);
-  }
-
   public static void importSelected(InputStream source, File destination, Progress progress)
       throws Exception {
     importChecked(
