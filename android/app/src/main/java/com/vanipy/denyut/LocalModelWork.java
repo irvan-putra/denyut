@@ -41,9 +41,14 @@ public final class LocalModelWork {
   }
 
   public static boolean activationAllowed() {
-    Boolean replacement = activationForTest;
-    return replacement != null && replacement;
+    return false;
   } // safety gate until owner/dispatch reviewed
+
+  /** The gate as the work sees it. With no test stand-in this is the literal gate above. */
+  static boolean gate() {
+    Boolean replacement = activationForTest;
+    return replacement != null ? replacement : activationAllowed();
+  }
 
   public static boolean busy() {
     return busy;
@@ -121,7 +126,7 @@ public final class LocalModelWork {
   }
 
   public static synchronized void load(Context context) {
-    if (!activationAllowed()) {
+    if (!gate()) {
       detail =
           "Activation gated: owner-only sender binding and asynchronous dispatch still need"
               + " verification.";

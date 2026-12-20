@@ -53,20 +53,22 @@ public class LocalModelWorkTest {
   }
 
   @Test
-  public void theGateIsClosedByDefault() {
+  public void theGateIsTheLiteralClosedOneWithNoStandIn() {
     assertFalse(LocalModelWork.activationAllowed());
+    assertFalse(LocalModelWork.gate());
   }
 
   @Test
   public void theGateCanBeOpenedForATest() {
     LocalModelWork.useForTest(true, null);
-    assertTrue(LocalModelWork.activationAllowed());
+    assertTrue(LocalModelWork.gate());
+    assertFalse("the literal gate itself never moves", LocalModelWork.activationAllowed());
   }
 
   @Test
   public void theGateCanBeHeldClosedForATest() {
     LocalModelWork.useForTest(false, null);
-    assertFalse(LocalModelWork.activationAllowed());
+    assertFalse(LocalModelWork.gate());
   }
 
   @Test

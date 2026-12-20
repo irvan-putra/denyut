@@ -20,6 +20,12 @@ checks = {
         work,
         r"public\s+static\s+boolean\s+activationAllowed\s*\(\s*\)\s*\{\s*return\s+false\s*;\s*\}",
     ),
+    # The test stand-in may open the gate for a unit test, but with none installed the answer has
+    # to be the literal gate above: the fallback is the invariant, not the seam.
+    "LocalModelWork falls back to the literal gate": (
+        work,
+        r"return\s+replacement\s*!=\s*null\s*\?\s*replacement\s*:\s*activationAllowed\s*\(\s*\)",
+    ),
 }
 for name, (source, pattern) in checks.items():
     if not re.search(pattern, source):
