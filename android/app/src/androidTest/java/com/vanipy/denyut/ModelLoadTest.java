@@ -72,6 +72,9 @@ public class ModelLoadTest {
               + answer.trim());
     } finally {
       LocalModelWork.unload();
+      for (int i = 0; i < 100 && !"unloaded".equals(LocalGemma.status()); i++) {
+        Thread.sleep(100);
+      }
     }
     assertEquals("unloaded", LocalGemma.status());
   }
