@@ -18,10 +18,10 @@ import org.junit.runner.RunWith;
  *
  * <p>Every JVM test of the import makes it fail on purpose: a missing file, a file of the wrong
  * size, a cancel. {@code ModelFile.importSelected} pins the real model's size and hash, so the
- * success path cannot be reached without the real bytes - and JaCoCo marks a call covered only
- * when the probe after it is reached, which is why the import's own lines read as missed while the
- * failure tests demonstrably ran it. This takes the path that succeeds: the real file, read
- * through the content resolver, verified, moved into place, and reported.
+ * success path cannot be reached without the real bytes - and JaCoCo marks a call covered only when
+ * the probe after it is reached, which is why the import's own lines read as missed while the
+ * failure tests demonstrably ran it. This takes the path that succeeds: the real file, read through
+ * the content resolver, verified, moved into place, and reported.
  */
 @RunWith(AndroidJUnit4.class)
 public class LocalModelImportTest {

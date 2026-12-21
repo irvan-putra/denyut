@@ -51,6 +51,20 @@ def test_a_gate_that_no_longer_matches_fails_the_check(tmp_path, monkeypatch):
     assert "LocalGemma has no activation gate left" in str(stop.value.code)
 
 
+def test_a_gate_that_comes_back_fails_the_check(monkeypatch, capsys):
+    # The absence of the LocalGemma gate is the invariant, so a source that has one again is the
+    # failure that line exists for. This is the check itself, on the repository's own script, not a
+    # copy: a copy would leave the raise unmeasured.
+    monkeypatch.setattr(
+        pathlib.Path,
+        "read_text",
+        lambda self, *a, **k: "private static final boolean ACTIVATION_REVIEWED = true;",
+    )
+    with pytest.raises(SystemExit) as stop:
+        runpy.run_path(GATES, run_name="__main__")
+    assert "LocalGemma has no activation gate left" in str(stop.value.code)
+
+
 def make_wheel(binary):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
