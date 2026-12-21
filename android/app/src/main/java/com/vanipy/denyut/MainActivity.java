@@ -119,17 +119,24 @@ public class MainActivity extends Activity {
             () -> {
               final List<String> loadedPages =
                   readNotices(() -> getAssets().open("third_party_notices.txt"));
-              runOnUiThread(
-                  () -> {
-                    noticesLoading = false;
-                    if (!isFinishing()) {
-                      loading.dismiss();
-                      showLoadedNotices(loadedPages);
-                    }
-                  });
+              runOnUiThread(() -> showLoadedNoticesIfStillHere(loading, loadedPages));
             },
             "denyut-license-notices")
         .start();
+  }
+
+  /**
+   * The notices answer, on the UI thread, and only if the screen is still here to show it.
+   *
+   * <p>It returns whether the answer was shown, which is also how a test reaches the answer a
+   * closing screen drops: the guard used to sit inside a runnable nothing could call.
+   */
+  boolean showLoadedNoticesIfStillHere(AlertDialog loading, List<String> pages) {
+    noticesLoading = false;
+    if (isFinishing()) return false;
+    loading.dismiss();
+    showLoadedNotices(pages);
+    return true;
   }
 
   /**

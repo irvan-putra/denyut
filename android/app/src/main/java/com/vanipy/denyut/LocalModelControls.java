@@ -25,16 +25,16 @@ public final class LocalModelControls {
           boolean busy = LocalModelWork.busy();
           choose.setEnabled(!busy && "unloaded".equals(LocalGemma.status()));
           load.setEnabled(
-              LocalModelWork.activationAllowed()
+              LocalModelWork.gate()
                   && !busy
                   && LocalModelWork.imported(activity)
                   && "unloaded".equals(LocalGemma.status()));
           unload.setEnabled(
-              LocalModelWork.activationAllowed()
-                  && !busy
-                  && !"unloaded".equals(LocalGemma.status()));
+              LocalModelWork.gate() && !busy && !"unloaded".equals(LocalGemma.status()));
           cancel.setEnabled(LocalModelWork.importing());
-          if (attached) handler.postDelayed(this, 500);
+          // No "if (attached)" here: detach() removes this callback, so the tick cannot run while
+          // the panel is away, and a guard nothing can reach is a hole in the measurement.
+          handler.postDelayed(this, 500);
         }
       };
 

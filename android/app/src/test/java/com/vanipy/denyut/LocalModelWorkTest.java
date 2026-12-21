@@ -434,6 +434,26 @@ public class LocalModelWorkTest {
     assertTrue("and one that does not start like one is kept", unrelated.exists());
   }
 
+  @Test
+  public void anImportIntoADirectoryThatCannotBeListedStillRuns() throws Exception {
+    File directory = new File(app().getFilesDir(), "local-model");
+    assertTrue(directory.isDirectory() || directory.mkdirs());
+    assertTrue("the directory cannot be read", directory.setReadable(false, false));
+    try {
+      LocalModelWork.useForTest(true, worker(), 3L);
+      LocalModelWork.importSelected(app(), Uri.fromFile(smallFile()));
+      awaitIdle();
+
+      // listFiles() answers null here, which is the sweep's guard: it skips the cleanup rather
+      // than throwing, and the import fails later for the size it was given.
+      assertTrue(
+          "the import still runs and reports: " + LocalModelWork.status(),
+          LocalModelWork.status().contains("Import failed; previous file kept."));
+    } finally {
+      directory.setReadable(true, false);
+    }
+  }
+
   private static CountDownLatch held;
 
   /** A worker with a blocker in front of it, so a test can look at the panel mid-flight. */

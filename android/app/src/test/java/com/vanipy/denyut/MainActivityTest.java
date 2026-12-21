@@ -32,6 +32,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowApplication;
@@ -432,6 +433,28 @@ public class MainActivityTest {
     activity.onActivityResult(LocalModelControls.PICK_MODEL, MainActivity.RESULT_OK, null);
 
     assertEquals("no intent, nothing picked", before, LocalModelWork.status());
+  }
+
+  @Test
+  public void noticesThatArriveAfterTheScreenIsGoneAreDropped() {
+    ActivityController<MainActivity> controller =
+        Robolectric.buildActivity(MainActivity.class).setup();
+    MainActivity activity = controller.get();
+    AlertDialog loading = new AlertDialog.Builder(activity).setTitle("Loading").create();
+    loading.show();
+
+    assertTrue(
+        "shown while the screen is here",
+        activity.showLoadedNoticesIfStillHere(loading, Collections.emptyList()));
+    assertFalse("and the loading dialog is dismissed", loading.isShowing());
+
+    controller.pause().stop().destroy();
+    AlertDialog second = new AlertDialog.Builder(activity).setTitle("Loading").create();
+    second.show();
+    assertFalse(
+        "dropped once the screen is gone",
+        activity.showLoadedNoticesIfStillHere(second, Collections.emptyList()));
+    assertTrue("the dialog is left to the system", second.isShowing());
   }
 
   @Test

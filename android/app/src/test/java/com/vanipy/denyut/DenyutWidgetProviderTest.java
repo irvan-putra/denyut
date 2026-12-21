@@ -69,6 +69,18 @@ public class DenyutWidgetProviderTest {
   }
 
   @Test
+  public void updateAllWithNoWidgetsDrawsNothing() {
+    AppWidgetManager manager = AppWidgetManager.getInstance(app());
+    ComponentName provider = new ComponentName(app(), DenyutWidgetProvider.class);
+    assertEquals("no widget is registered", 0, manager.getAppWidgetIds(provider).length);
+
+    DenyutWidgetProvider.updateAll(app());
+
+    assertEquals(
+        "and there is still nothing to update", 0, manager.getAppWidgetIds(provider).length);
+  }
+
+  @Test
   public void oneOpenNoteReadsAsOneNote() throws Exception {
     writeStore(1);
 
