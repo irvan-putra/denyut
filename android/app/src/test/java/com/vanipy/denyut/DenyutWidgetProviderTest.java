@@ -81,6 +81,23 @@ public class DenyutWidgetProviderTest {
   }
 
   @Test
+  public void updateAllRefreshesEveryWidgetTheLauncherRegistered() {
+    // updateAll is the path a data change takes to the home screen, and until now every test called
+    // it with nothing registered: the loop body - the only part that draws - never ran.
+    AppWidgetManager manager = AppWidgetManager.getInstance(app());
+    ShadowAppWidgetManager shadow = shadowOf(manager);
+    int id = shadow.createWidget(DenyutWidgetProvider.class, R.layout.widget_denyut);
+
+    DenyutWidgetProvider.updateAll(app());
+
+    View drawn = shadow.getViewFor(id);
+    assertNotNull("updateAll found the registered widget and pushed views for it", drawn);
+    TextView reminder = drawn.findViewById(R.id.widget_reminder);
+    assertNotNull("the reminder line is part of what it pushed", reminder);
+    assertTrue("and it says something: " + reminder.getText(), reminder.getText().length() > 0);
+  }
+
+  @Test
   public void oneOpenNoteReadsAsOneNote() throws Exception {
     writeStore(1);
 

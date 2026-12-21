@@ -363,7 +363,7 @@ public class LocalModelControlsTest {
   }
 
   @Test
-  public void theTickEnablesEachControlForTheStateItFinds() {
+  public void theTickEnablesEachControlForTheStateItFinds() throws Exception {
     // The four states the panel answers from: the gate, the work in flight, the file on disk, and
     // whether a model is loaded. Each control's answer is seen both ways.
     LocalModelWork.useForTest(false, null, null);
@@ -378,6 +378,39 @@ public class LocalModelControlsTest {
     assertTrue(
         "gate open: a file can be chosen", button("Choose downloaded model file").isEnabled());
     assertFalse("nothing imported yet", button("Load local model").isEnabled());
+
+    // Work in flight, seen by a tick that provably ran: the choose control reads !busy first, so
+    // this is the one state where that first operand decides on its own.
+    java.util.concurrent.ExecutorService held =
+        java.util.concurrent.Executors.newSingleThreadExecutor();
+    java.util.concurrent.CountDownLatch blocker = new java.util.concurrent.CountDownLatch(1);
+    java.util.concurrent.CountDownLatch running = new java.util.concurrent.CountDownLatch(1);
+    held.execute(
+        () -> {
+          running.countDown();
+          try {
+            blocker.await(5, TimeUnit.SECONDS);
+          } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+          }
+        });
+    assertTrue(running.await(5, TimeUnit.SECONDS));
+    LocalModelWork.useForTest(true, held, null);
+    try {
+      LocalModelWork.load(activity);
+      nextTick();
+      assertTrue("the tick saw work in flight", LocalModelWork.busy());
+      assertFalse(
+          "work in flight: no file chosen", button("Choose downloaded model file").isEnabled());
+    } finally {
+      blocker.countDown();
+      held.shutdown();
+      // Wait for the held task to finish, so the work really is over before the states below are
+      // asked for: busy is static, and a lingering task would answer for the next state too.
+      assertTrue("the held task finished", held.awaitTermination(5, TimeUnit.SECONDS));
+      LocalModelWork.useForTest(true, null, null);
+      nextTick();
+    }
 
     File model = new File(activity.getFilesDir(), "local-model/gemma3-270m-it-q8.litertlm");
     assertTrue(model.getParentFile().isDirectory() || model.getParentFile().mkdirs());
