@@ -94,6 +94,7 @@ on a phone yet.
 
 Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a source-available project, not a dependency), plus later additions with their own sources. Nothing here is built yet. Any implementation is written from scratch: It's license bars including its code in a product, so only the ideas are reused.
 
+- **Instinct product feedback.** The [AI product insights page](https://vanipy.com/kaji/ai-product-insights/) collects Irvan's feedback about AI assistants, including trust, continuity and user control.
 - **Late taps reopen the same conversation.** A tap on a page or reminder hours later should land in the original DeltaChat conversation with its context, even if the bot was idle or restarted. Tracked as [issue #1](https://github.com/irvan-putra/denyut/issues/1).
 - **A page as the assistant's richer face.** For lists, forms and choices that chat handles badly, the bot could send a small page (for example a Daya recipe) and take its actions back as messages. Tracked as [issue #2](https://github.com/irvan-putra/denyut/issues/2).
 - **A review page for a decision chat cannot settle.** One page per decision set, each option with its limits and non-goals, ticks kept on the person's own device and the review returned as text; the method is the [Kaji note](https://vanipy.com/kaji/human-review-pages/). Tracked as [issue #23](https://github.com/irvan-putra/denyut/issues/23).
