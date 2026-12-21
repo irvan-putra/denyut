@@ -270,4 +270,26 @@ public class ModelFileTest {
     ModelFile.discard(temporary);
     assertFalse("once it can be deleted, it is", temporary.exists());
   }
+
+  @Test
+  public void anImportMakesTheDirectoryItNeeds() throws Exception {
+    byte[] body = payload();
+    File destination = new File(new File(tempDir(), "made/for/the/import"), "model.litertlm");
+
+    // The directory does not exist and can be made, so the import gets past that check and stops
+    // at the hash instead - which is the point: the directory was created on the way.
+    IOException thrown =
+        assertThrows(
+            IOException.class,
+            () ->
+                ModelFile.importChecked(
+                    new ByteArrayInputStream(body),
+                    destination,
+                    null,
+                    body.length + 1,
+                    sha256(body),
+                    ModelFile::moveIntoPlace));
+    assertTrue(thrown.getMessage().contains("integrity"));
+    assertTrue("the directory is there now", destination.getParentFile().isDirectory());
+  }
 }

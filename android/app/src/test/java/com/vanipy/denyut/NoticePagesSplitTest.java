@@ -31,6 +31,16 @@ public class NoticePagesSplitTest {
   }
 
   @Test
+  public void aHighSurrogateWithNoLowHalfAfterItIsNotTreatedAsAPair() {
+    // The pair guard has two halves and this is the one that says no: a high surrogate at the edge
+    // with an ordinary character after it is not a pair, so the page keeps its full length.
+    String halfPair = "a\uD83Db";
+    List<String> pages = NoticePages.splitText(halfPair, 2);
+    assertEquals("a\uD83D", pages.get(0));
+    assertEquals("b", pages.get(1));
+  }
+
+  @Test
   public void aZeroPageSizeIsRefused() {
     assertThrows(IllegalArgumentException.class, () -> NoticePages.splitText("text", 0));
   }

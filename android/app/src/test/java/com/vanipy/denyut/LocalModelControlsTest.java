@@ -394,6 +394,39 @@ public class LocalModelControlsTest {
   }
 
   @Test
+  public void theTickTurnsEveryControlOffWhileWorkIsInFlight() throws Exception {
+    // A worker that is held, so the panel sees work in flight rather than a finished job.
+    java.util.concurrent.ExecutorService held =
+        java.util.concurrent.Executors.newSingleThreadExecutor();
+    java.util.concurrent.CountDownLatch blocker = new java.util.concurrent.CountDownLatch(1);
+    java.util.concurrent.CountDownLatch running = new java.util.concurrent.CountDownLatch(1);
+    held.execute(
+        () -> {
+          running.countDown();
+          try {
+            blocker.await(5, TimeUnit.SECONDS);
+          } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+          }
+        });
+    assertTrue(running.await(5, TimeUnit.SECONDS));
+    LocalModelWork.useForTest(true, held, null);
+    try {
+      LocalModelWork.load(activity);
+      assertTrue("the work is in flight", LocalModelWork.busy());
+      nextTick();
+
+      assertFalse("no file chosen mid-flight", button("Choose downloaded model file").isEnabled());
+      assertFalse("nothing loaded mid-flight", button("Load local model").isEnabled());
+      assertFalse("nothing unloaded mid-flight", button("Unload local model").isEnabled());
+    } finally {
+      blocker.countDown();
+      held.shutdown();
+      LocalModelWork.useForTest(null, null, null);
+    }
+  }
+
+  @Test
   public void aLoadedModelMakesTheUnloadTheOnlyControl() throws Exception {
     LocalGemma.initialize(
         () ->
