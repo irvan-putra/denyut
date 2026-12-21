@@ -69,6 +69,17 @@ public class StoreSnapshotTest {
   }
 
   @Test
+  public void aLaterReminderAfterTheEarliestOneIsIgnored() throws Exception {
+    write(
+        "reminders.json",
+        "{\"acc-1\":{\"pending\":["
+            + "{\"text\":\"soon\",\"due\":1893450000},"
+            + "{\"text\":\"later\",\"due\":1893456000}]}}");
+    StoreSnapshot snapshot = read();
+    assertEquals("soon", snapshot.nextReminderText);
+  }
+
+  @Test
   public void aReminderAlreadyInMillisecondsIsNotMultipliedAgain() throws Exception {
     write(
         "reminders.json", "{\"acc-1\":{\"pending\":[{\"text\":\"soon\",\"due\":1893450000000}]}}");

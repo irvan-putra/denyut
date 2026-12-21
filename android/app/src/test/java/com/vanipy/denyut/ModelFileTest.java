@@ -200,4 +200,74 @@ public class ModelFileTest {
         () -> ModelFile.importSelected(new ByteArrayInputStream(payload()), destination, null));
     assertFalse(destination.exists());
   }
+
+  @Test
+  public void aRenameThatFailsIsAnImportFailure() throws Exception {
+    File dir = tempDir();
+    File temporary = new File(dir, "model-import-x.part");
+    assertTrue(temporary.createNewFile());
+    File target = new File(dir, "a-directory");
+    assertTrue(target.mkdirs());
+    assertTrue(new File(target, "occupied").createNewFile());
+
+    IOException thrown =
+        assertThrows(IOException.class, () -> ModelFile.moveIntoPlace(temporary, target));
+    assertTrue(thrown.getMessage().contains("Could not move"));
+    assertTrue("the temporary is still there for the caller to discard", temporary.exists());
+  }
+
+  @Test
+  public void anImportWithNoDirectoryToWriteIntoSaysSo() throws Exception {
+    byte[] body = payload();
+    // "/" is its own canonical path, and it has no parent: there is nowhere to put a temporary.
+    IOException thrown =
+        assertThrows(
+            IOException.class,
+            () ->
+                ModelFile.importChecked(
+                    new ByteArrayInputStream(body),
+                    new File("/"),
+                    null,
+                    body.length,
+                    sha256(body),
+                    ModelFile::moveIntoPlace));
+    assertTrue(thrown.getMessage().contains("Model directory unavailable"));
+  }
+
+  @Test
+  public void anImportWhoseParentCannotBeMadeSaysSo() throws Exception {
+    byte[] body = payload();
+    File parentIsAFile = new File(tempDir(), "a-file");
+    assertTrue(parentIsAFile.createNewFile());
+    File destination = new File(parentIsAFile, "model.litertlm");
+
+    IOException thrown =
+        assertThrows(
+            IOException.class,
+            () ->
+                ModelFile.importChecked(
+                    new ByteArrayInputStream(body),
+                    destination,
+                    null,
+                    body.length,
+                    sha256(body),
+                    ModelFile::moveIntoPlace));
+    assertTrue(thrown.getMessage().contains("Model directory unavailable"));
+  }
+
+  @Test
+  public void aTemporaryThatWillNotDeleteIsHandedToTheJvm() throws Exception {
+    File dir = tempDir();
+    File temporary = new File(dir, "model-import-stuck.part");
+    assertTrue(temporary.createNewFile());
+    assertTrue("the directory refuses deletes", dir.setWritable(false, false));
+    try {
+      ModelFile.discard(temporary);
+      assertTrue("nothing is thrown out of the cleanup", temporary.exists());
+    } finally {
+      dir.setWritable(true, false);
+    }
+    ModelFile.discard(temporary);
+    assertFalse("once it can be deleted, it is", temporary.exists());
+  }
 }

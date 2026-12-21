@@ -1,6 +1,7 @@
 package com.vanipy.denyut;
 
 import android.content.Context;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
@@ -62,11 +63,14 @@ public final class StoreSnapshot {
 
   private static JSONObject readJson(File f) {
     if (!f.exists()) return null;
+    // Read to the end rather than trusting length(): a buffer sized from it is an int cast that
+    // overflows on a file over 2 GiB, and it reads one byte past a file that shrank in between.
     try (FileInputStream in = new FileInputStream(f)) {
-      byte[] buf = new byte[(int) f.length()];
-      int off = 0, n;
-      while (off < buf.length && (n = in.read(buf, off, buf.length - off)) > 0) off += n;
-      return new JSONObject(new String(buf, 0, off, StandardCharsets.UTF_8));
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      byte[] chunk = new byte[8192];
+      int n;
+      while ((n = in.read(chunk)) > 0) out.write(chunk, 0, n);
+      return new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
     } catch (Exception e) {
       return null;
     }

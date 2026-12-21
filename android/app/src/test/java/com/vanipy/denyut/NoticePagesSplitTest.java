@@ -19,6 +19,18 @@ public class NoticePagesSplitTest {
   }
 
   @Test
+  public void aSurrogatePairAtThePageEdgeIsNotCutInHalf() {
+    // One emoji is two chars. A page boundary between them would show a broken glyph, so the split
+    // steps back one char - and with a page size of one, that leaves an empty page, which the
+    // splitter then has to resolve rather than loop on.
+    String emoji = "\uD83D\uDE00";
+    List<String> pages = NoticePages.splitText(emoji, 1);
+    assertEquals("the pair is split into its two halves, not dropped", 2, pages.size());
+    assertEquals("the first page is the high half", emoji.substring(0, 1), pages.get(0));
+    assertEquals("the second page is the low half", emoji.substring(1), pages.get(1));
+  }
+
+  @Test
   public void aZeroPageSizeIsRefused() {
     assertThrows(IllegalArgumentException.class, () -> NoticePages.splitText("text", 0));
   }

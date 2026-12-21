@@ -116,6 +116,46 @@ public class BotServiceTest {
     service.onDestroy();
   }
 
+
+  @Test
+  public void aThreadThatHasFinishedIsReplacedOnTheNextStart() throws Exception {
+    // serve() returns at once here, so the bot thread ends; a second start must notice that and
+    // start a new one rather than trusting that a thread object means a running bot.
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          calls.add(module + "." + attr);
+          return "";
+        });
+    nativeBinary(true);
+    BotService service = Robolectric.buildService(BotService.class).create().get();
+    service.onStartCommand(null, 0, 0);
+    for (int i = 0; i < 100 && serves() < 1; i++) Thread.sleep(20);
+    Thread.sleep(200);
+
+    service.onStartCommand(null, 0, 0);
+    for (int i = 0; i < 100 && serves() < 2; i++) Thread.sleep(20);
+
+    assertEquals("the finished thread is replaced", 2, serves());
+    service.onDestroy();
+  }
+
+  private long serves() {
+    return calls.stream().filter("android_bot.serve"::equals).count();
+  }
+
+  @Test
+  @Config(sdk = 24)
+  public void beforeAndroidOTheServiceStartsWithoutAChannel() throws Exception {
+    // The channel arrived in API 26 and the app still runs on 24, so both the channel and the
+    // two-argument Notification.Builder are guarded. This is the guarded side.
+    nativeBinary(true);
+    BotService service = Robolectric.buildService(BotService.class).create().get();
+
+    assertEquals(BotService.START_STICKY, service.onStartCommand(null, 0, 0));
+    service.onDestroy();
+    serving.countDown();
+  }
+
   @Test
   public void onBindHasNoBinder() {
     BotService service = Robolectric.buildService(BotService.class).create().get();

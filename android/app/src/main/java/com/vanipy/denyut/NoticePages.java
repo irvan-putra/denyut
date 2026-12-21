@@ -35,8 +35,10 @@ public final class NoticePages {
       if (end < text.length()) {
         int lineBreak = text.lastIndexOf('\n', end - 1);
         if (lineBreak >= start) end = lineBreak + 1;
-        if (end < text.length()
-            && end > start
+        // end is already below text.length() here: this block only runs inside that check above,
+        // and the line-break adjustment can only move it further back. The pair check is what can
+        // still be false, and it is what keeps a surrogate pair from being cut in half.
+        if (end > start
             && Character.isHighSurrogate(text.charAt(end - 1))
             && Character.isLowSurrogate(text.charAt(end))) end--;
       }

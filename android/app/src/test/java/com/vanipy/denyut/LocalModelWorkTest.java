@@ -394,6 +394,47 @@ public class LocalModelWorkTest {
     assertFalse(LocalModelWork.importing());
   }
 
+
+  @Test
+  public void anImportWhenTheModelDirectoryCannotBeMadeSaysSo() throws Exception {
+    File directory = new File(app().getFilesDir(), "local-model");
+    File[] stale = directory.listFiles();
+    if (stale != null) for (File f : stale) assertTrue(f.delete());
+    if (directory.exists()) assertTrue(directory.delete());
+    // A regular file where the model directory has to go: mkdirs cannot make it.
+    assertTrue(directory.createNewFile());
+    try {
+      LocalModelWork.useForTest(true, worker(), 3L);
+      LocalModelWork.importSelected(app(), Uri.fromFile(smallFile()));
+      awaitIdle();
+
+      assertTrue(
+          "the directory that cannot be made is reported: " + LocalModelWork.status(),
+          LocalModelWork.status().contains("Import failed; previous file kept."));
+    } finally {
+      assertTrue(directory.delete());
+    }
+  }
+
+  @Test
+  public void anImportLeavesFilesThatOnlyLookLikePartialsAlone() throws Exception {
+    File directory = new File(app().getFilesDir(), "local-model");
+    assertTrue(directory.isDirectory() || directory.mkdirs());
+    // It starts like a partial and does not end like one; the other does not even start like one.
+    File lookalike = new File(directory, "model-import-notes.txt");
+    File unrelated = new File(directory, "notes.part");
+    assertTrue(lookalike.createNewFile());
+    assertTrue(unrelated.createNewFile());
+    // A size the sandbox can hold, so the import gets past the space check and reaches the sweep.
+    LocalModelWork.useForTest(true, worker(), 3L);
+
+    LocalModelWork.importSelected(app(), Uri.fromFile(smallFile()));
+    awaitIdle();
+
+    assertTrue("a file that only starts like a partial is kept", lookalike.exists());
+    assertTrue("and one that does not start like one is kept", unrelated.exists());
+  }
+
   private static CountDownLatch held;
 
   /** A worker with a blocker in front of it, so a test can look at the panel mid-flight. */
