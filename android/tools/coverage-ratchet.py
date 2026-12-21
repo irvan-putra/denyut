@@ -123,6 +123,21 @@ def baseline_json(covered, totals):
     )
 
 
+def shortfalls(totals):
+    """Every measure that is not fully covered, and by how much.
+
+    The ratchet alone compares covered counts, so code added without a test - covered stays put, the
+    total rises - would slip through it. This is the other half of the same rule: all four measures
+    at 100%, no exclusions and no ignore lists, so new code arrives with its test or not at all.
+    """
+    out = []
+    for _, label in MEASURES:
+        missed, reached = totals[label]
+        if missed:
+            out.append(f"{label}: {missed} of {missed + reached} not covered")
+    return out
+
+
 def compare(now, now_total, record, recorded_total, label):
     """What fell below its record, and what rose without the record following."""
     fell = []
@@ -213,6 +228,16 @@ def main():
                 "A ratchet only goes up. Fix the regression, or use --force for a deletion."
             )
             return 1
+        short = shortfalls(totals)
+        if short:
+            print("refusing to record a baseline that is not fully covered:")
+            for message in short:
+                print("  " + message)
+            print(
+                "The record may only ever say 100% of what exists: write the test, or delete the "
+                "code a test cannot reach."
+            )
+            return 1
         with open(args.baseline, "w") as fh:
             fh.write(baseline_json(covered, totals))
         print(
@@ -257,6 +282,16 @@ def main():
     summary = ", ".join(
         f"{totals[label][1]}/{sum(totals[label])} {label}" for _, label in MEASURES
     )
+    short = shortfalls(totals)
+    if short:
+        print(f"coverage gate FAILED ({summary} now): not every measure is fully covered")
+        for message in short:
+            print("  " + message)
+        print(
+            "All four measures are required at 100%, with no exclusions and no ignore lists: "
+            "write the test, or delete the code a test cannot reach."
+        )
+        return 1
     if fell:
         print(f"coverage ratchet FAILED ({summary} now, against the record)")
         for message in fell:
