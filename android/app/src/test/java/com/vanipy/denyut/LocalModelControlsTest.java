@@ -430,6 +430,31 @@ public class LocalModelControlsTest {
       nextTick();
       assertTrue("imported and unloaded: load is offered", button("Load local model").isEnabled());
       assertFalse("nothing loaded to unload", button("Unload local model").isEnabled());
+
+      // Imported and loaded: the file is on disk and a model already runs, which is the one state
+      // where the load control's last check - "unloaded" - decides on its own.
+      LocalGemma.initialize(
+          () ->
+              new LocalGemma.EngineHandle() {
+                @Override
+                public void initialize() {}
+
+                @Override
+                public String send(
+                    com.google.ai.edge.litertlm.ConversationConfig config, String text) {
+                  return "";
+                }
+
+                @Override
+                public void close() {}
+              });
+      nextTick();
+      assertFalse(
+          "imported but a model is already loaded: no second load",
+          button("Load local model").isEnabled());
+      assertTrue("and it can be unloaded", button("Unload local model").isEnabled());
+      LocalGemma.unload();
+      nextTick();
     } catch (Exception failed) {
       throw new AssertionError(failed);
     } finally {
