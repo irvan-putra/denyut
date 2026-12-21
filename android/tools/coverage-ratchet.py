@@ -34,18 +34,25 @@ ever up" true instead of remembered.
 
 Usage
 -----
-    python3 tools/coverage-ratchet.py                  # check (CI)
-    python3 tools/coverage-ratchet.py --update         # raise the baseline
-    python3 tools/coverage-ratchet.py --print-baseline # show the JSON, write nothing
+    python3 android/tools/coverage-ratchet.py                  # check (CI)
+    python3 android/tools/coverage-ratchet.py --update         # raise the baseline
+    python3 android/tools/coverage-ratchet.py --print-baseline # show the JSON, write nothing
+
+It lives beside coverage-summary.py and coverage-missed.py, the two scripts the same job runs on
+the same report. The repository's Python check covers the root tools/ directory (the app's Python
+side) at 100%; this is build tooling for the Android half, like device-coverage.sh.
 """
+
 import argparse
 import json
 import os
 import sys
 import xml.etree.ElementTree as ET
 
-DEFAULT_REPORT = "android/app/build/reports/jacoco/mergedCoverageReport/mergedCoverageReport.xml"
-DEFAULT_BASELINE = "tools/coverage-baseline.json"
+DEFAULT_REPORT = (
+    "android/app/build/reports/jacoco/mergedCoverageReport/mergedCoverageReport.xml"
+)
+DEFAULT_BASELINE = "android/tools/coverage-baseline.json"
 
 
 def read_report(path):
@@ -68,7 +75,12 @@ def read_report(path):
 
 
 def baseline_json(files, covered_total):
-    return json.dumps({"total": covered_total, "files": dict(sorted(files.items()))}, indent=1) + "\n"
+    return (
+        json.dumps(
+            {"total": covered_total, "files": dict(sorted(files.items()))}, indent=1
+        )
+        + "\n"
+    )
 
 
 def main():
@@ -81,7 +93,9 @@ def main():
     args = ap.parse_args()
 
     if not os.path.exists(args.report):
-        print(f"no merged report at {args.report}: the device step produced nothing to check")
+        print(
+            f"no merged report at {args.report}: the device step produced nothing to check"
+        )
         return 1
     files, total = read_report(args.report)
     covered_total = total[1]
@@ -105,12 +119,18 @@ def main():
             if covered_total < old["total"]:
                 print(f"refusing to lower the total: {old['total']} -> {covered_total}")
             for n in gone:
-                print(f"{n} is gone from the report; --force if it was deleted on purpose")
-            print("A ratchet only goes up. Fix the regression, or use --force for a deletion.")
+                print(
+                    f"{n} is gone from the report; --force if it was deleted on purpose"
+                )
+            print(
+                "A ratchet only goes up. Fix the regression, or use --force for a deletion."
+            )
             return 1
         with open(args.baseline, "w") as fh:
             fh.write(baseline_json(files, covered_total))
-        print(f"baseline written: {covered_total}/{lines_total} lines, {len(files)} files")
+        print(
+            f"baseline written: {covered_total}/{lines_total} lines, {len(files)} files"
+        )
         return 0
 
     try:
@@ -143,26 +163,36 @@ def main():
         behind.append(f"total: {base['total']} -> {covered_total} covered lines")
 
     if problems:
-        print(f"coverage ratchet FAILED ({covered_total}/{lines_total} lines now, "
-              f"{base['total']} recorded)")
+        print(
+            f"coverage ratchet FAILED ({covered_total}/{lines_total} lines now, "
+            f"{base['total']} recorded)"
+        )
         for p in problems:
             print("  " + p)
-        print("Nothing may drop and nothing may sit at zero. Raise it, do not lower the gate.")
+        print(
+            "Nothing may drop and nothing may sit at zero. Raise it, do not lower the gate."
+        )
         return 1
 
     if behind:
-        print(f"coverage ratchet did not rise ({covered_total}/{lines_total} lines now, "
-              f"{base['total']} recorded)")
+        print(
+            f"coverage ratchet did not rise ({covered_total}/{lines_total} lines now, "
+            f"{base['total']} recorded)"
+        )
         for b in behind:
             print("  " + b)
-        print("Coverage went up and the record did not follow. Run "
-              "tools/coverage-ratchet.py --update and commit tools/coverage-baseline.json "
-              "in the same change.")
+        print(
+            "Coverage went up and the record did not follow. Run "
+            "android/tools/coverage-ratchet.py --update and commit "
+            "android/tools/coverage-baseline.json in the same change."
+        )
         return 1
 
-    print(f"coverage ratchet ok: {covered_total}/{lines_total} lines "
-          f"({100.0 * covered_total / lines_total:.2f}%), {len(files)} files, "
-          f"every file at or above its record")
+    print(
+        f"coverage ratchet ok: {covered_total}/{lines_total} lines "
+        f"({100.0 * covered_total / lines_total:.2f}%), {len(files)} files, "
+        f"every file at or above its record"
+    )
     return 0
 
 

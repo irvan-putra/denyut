@@ -13,8 +13,10 @@ on:
 permissions:
   contents: read
 
+# One group per ref: a shared group let a dispatch on one branch cancel the run on another, which
+# is how a proof run cancelled the main run it was meant to sit beside.
 concurrency:
-  group: coverage-device
+  group: coverage-device-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -97,13 +99,13 @@ jobs:
           python3 android/tools/coverage-missed.py \
             android/app/build/reports/jacoco/mergedCoverageReport/mergedCoverageReport.xml ModelFile.java
       # The gate: a ratchet, not a fixed number. Every source file's covered lines are recorded in
-      # tools/coverage-baseline.json, and a run fails when any file drops below its record, sits at
-      # zero, or when the report rises and the record does not follow. The end state is still 100%
-      # lines and branches with nothing excluded; the ratchet is what keeps it from going backwards
-      # on the way there. See tools/coverage-ratchet.py for why it is built this way.
+      # android/tools/coverage-baseline.json, and a run fails when any file drops below its record,
+      # sits at zero, or when the report rises and the record does not follow. The end state is
+      # still 100% lines and branches with nothing excluded; the ratchet is what keeps it from
+      # going backwards on the way there. See android/tools/coverage-ratchet.py for why.
       - name: Coverage ratchet
         if: always()
-        run: python3 tools/coverage-ratchet.py
+        run: python3 android/tools/coverage-ratchet.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
