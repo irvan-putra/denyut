@@ -32,7 +32,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
-import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowApplication;
@@ -437,9 +436,7 @@ public class MainActivityTest {
 
   @Test
   public void noticesThatArriveAfterTheScreenIsGoneAreDropped() {
-    ActivityController<MainActivity> controller =
-        Robolectric.buildActivity(MainActivity.class).setup();
-    MainActivity activity = controller.get();
+    MainActivity activity = build();
     AlertDialog loading = new AlertDialog.Builder(activity).setTitle("Loading").create();
     loading.show();
 
@@ -448,7 +445,8 @@ public class MainActivityTest {
         activity.showLoadedNoticesIfStillHere(loading, Collections.emptyList()));
     assertFalse("and the loading dialog is dismissed", loading.isShowing());
 
-    controller.pause().stop().destroy();
+    activity.finish();
+    assertTrue("the screen is on its way out", activity.isFinishing());
     AlertDialog second = new AlertDialog.Builder(activity).setTitle("Loading").create();
     second.show();
     assertFalse(
