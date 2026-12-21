@@ -161,14 +161,12 @@ val appClasses: (Project) -> FileCollection = { project ->
             // mergedCoverageReport merges that execution data with the unit tests'. An exclusion
             // whose reason has gone is just a hole in the measurement, so they are back in.
             //
-            // DenyutWidgetProvider is the last one standing. Its two provider callbacks (onUpdate
-            // and onAppWidgetOptionsChanged) need the system to hand over a real widget id and its
-            // options: Robolectric has no provider info to resolve, and an emulator test cannot
-            // bind a widget to a launcher either, so the device run does not reach them. Everything
-            // the widget draws is covered by WidgetRenderTest through buildViews. Kept out with its
-            // reason written down, not dropped quietly, and the callbacks are the next question
-            // rather than a settled exception.
-            exclude("**/DenyutWidgetProvider.class")
+            // DenyutWidgetProvider used to be left out too, on the argument that its two provider
+            // callbacks need a widget id only a launcher can give them. That was wrong about the
+            // callbacks: DenyutWidgetProviderTest calls both with a real AppWidgetManager and a
+            // widget the shadow created, so the ids, the options and the update are the real code
+            // paths. Nothing is excluded from this measurement any more.
+
         }
 }
 
