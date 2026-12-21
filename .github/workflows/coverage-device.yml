@@ -103,6 +103,36 @@ jobs:
       # sits at zero, or when the report rises and the record does not follow. The end state is
       # still 100% lines and branches with nothing excluded; the ratchet is what keeps it from
       # going backwards on the way there. See android/tools/coverage-ratchet.py for why.
+      # A measurement that flips between runs of the same code is not a measurement. Run 50743467833
+      # missed exactly one method - MainActivity's posted notices answer, 6 instructions - that run
+      # 50742541163 had covered, on the same app code. This step prints the evidence needed to settle
+      # it next time: how many unit tests actually ran, and what the unit-only report says about that
+      # class, so a dropped test cannot look like a dropped probe.
+      - name: Unit tests and the notices class, for the next time this flips
+        if: always()
+        run: |
+          python3 - <<'DIAG'
+          import glob, xml.etree.ElementTree as ET
+          total = failed = 0
+          for path in glob.glob("android/app/build/test-results/testDebugUnitTest/*.xml"):
+              root = ET.parse(path).getroot()
+              total += int(root.get("tests") or 0)
+              failed += int(root.get("failures") or 0) + int(root.get("errors") or 0)
+          print(f"unit tests: {total} run, {failed} failed")
+          unit = "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
+          try:
+              root = ET.parse(unit).getroot()
+          except Exception as missing:
+              print(f"no unit-only report: {missing}")
+          else:
+              for cls in root.iter("class"):
+                  if cls.get("name", "").endswith("MainActivity"):
+                      for m in cls.iter("method"):
+                          if "showThirdPartyNotices" in m.get("name", ""):
+                              counts = {c.get("type"): (c.get("missed"), c.get("covered")) for c in m}
+                              print(f"unit-only {m.get('name')}: {counts.get('METHOD')}")
+          DIAG
+
       - name: Coverage ratchet
         if: always()
         run: python3 android/tools/coverage-ratchet.py
