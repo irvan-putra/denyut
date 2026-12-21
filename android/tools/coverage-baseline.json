@@ -1,5 +1,5 @@
 {
- "total": 745,
+ "total": 744,
  "files": {
   "com/vanipy/denyut/BotService.java": 45,
   "com/vanipy/denyut/DemoData.java": 17,
@@ -11,7 +11,7 @@
   "com/vanipy/denyut/MainActivity.java": 159,
   "com/vanipy/denyut/ModelFile.java": 40,
   "com/vanipy/denyut/NoticePager.java": 12,
-  "com/vanipy/denyut/NoticePages.java": 23,
+  "com/vanipy/denyut/NoticePages.java": 22,
   "com/vanipy/denyut/PythonBridge.java": 18,
   "com/vanipy/denyut/ServerBin.java": 7,
   "com/vanipy/denyut/StoreSnapshot.java": 41

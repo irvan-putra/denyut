@@ -145,6 +145,19 @@ public class LocalGemmaTest {
   }
 
   @Test
+  public void aCacheDirectoryThatIsAlreadyThereIsUsedAsItIs() throws Exception {
+    File cache = newCache();
+    assertTrue("the cache exists before the load", cache.mkdirs());
+    FakeEngine engine = new FakeEngine("hello");
+
+    LocalGemma.loadVerified(smallFile("model.litertlm"), cache, file -> {}, () -> engine);
+
+    assertEquals("ready", LocalGemma.status());
+    assertTrue("the directory it found is the one it used", cache.isDirectory());
+    LocalGemma.unload();
+  }
+
+  @Test
   public void aFileThatFailsVerificationLeavesTheModelUnloaded() throws Exception {
     IOException thrown =
         assertThrows(
