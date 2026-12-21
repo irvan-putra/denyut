@@ -9,9 +9,9 @@ import android.app.Application;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.os.Bundle;
-import java.io.File;
 import android.view.View;
 import android.widget.TextView;
+import java.io.File;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -56,14 +56,15 @@ public class DenyutWidgetProviderTest {
     assertTrue("and it says something: " + reminder.getText(), reminder.getText().length() > 0);
   }
 
-
   @Test
   public void onUpdateWithNoWidgetsDrawsNothing() {
     AppWidgetManager manager = AppWidgetManager.getInstance(app());
 
     new DenyutWidgetProvider().onUpdate(app(), manager, new int[0]);
 
-    assertEquals("no widget was created, so none was updated", 0,
+    assertEquals(
+        "no widget was created, so none was updated",
+        0,
         manager.getAppWidgetIds(new ComponentName(app(), DenyutWidgetProvider.class)).length);
   }
 
@@ -97,7 +98,8 @@ public class DenyutWidgetProviderTest {
         new org.json.JSONObject().put("open", open).put("archived", new org.json.JSONArray());
     java.nio.file.Files.write(
         new File(store, "notes.json").toPath(),
-        new org.json.JSONObject().put("owner@test", perAccount)
+        new org.json.JSONObject()
+            .put("owner@test", perAccount)
             .toString()
             .getBytes(java.nio.charset.StandardCharsets.UTF_8));
   }

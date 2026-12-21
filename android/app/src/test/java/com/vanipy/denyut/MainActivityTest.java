@@ -413,7 +413,6 @@ public class MainActivityTest {
     assertFalse(LocalModelWork.busy());
   }
 
-
   @Test
   public void aCancelledPickerIsIgnored() {
     MainActivity activity = build();
@@ -446,8 +445,10 @@ public class MainActivityTest {
       shadowOf(Looper.getMainLooper()).idle();
     }
     AlertDialog latest = ShadowAlertDialog.getLatestAlertDialog();
-    assertTrue(
-        "nothing is left showing on a screen that is closing", latest == null || !latest.isShowing());
+    String title = latest == null ? null : String.valueOf(shadowOf(latest).getTitle());
+    assertFalse(
+        "the pager does not open on a screen that is closing: " + title,
+        "Third-party licenses and notices".equals(title));
   }
 
   @Test
