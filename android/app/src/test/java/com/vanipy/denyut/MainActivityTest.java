@@ -335,11 +335,22 @@ public class MainActivityTest {
   }
 
   @Test
+  public void awaitingTheNoticesWorkerOnAScreenThatNeverAskedForThemIsNothing() throws Exception {
+    // The other side of the wait: no tap, no worker, and the call simply returns.
+    MainActivity activity = build();
+
+    activity.awaitNoticesWorker(1);
+  }
+
+  @Test
   public void aSecondNoticesTapWhileLoadingIsIgnored() throws Exception {
     MainActivity activity = build();
     Button notices = buttonStartingWith(activity, "Third-party licenses");
     notices.performClick();
     notices.performClick();
+    // The worker has to have posted before the answer can be run: waiting for it is what makes this
+    // test decide the order instead of the scheduler.
+    activity.awaitNoticesWorker(10_000);
     assertNotNull(awaitPager());
   }
 

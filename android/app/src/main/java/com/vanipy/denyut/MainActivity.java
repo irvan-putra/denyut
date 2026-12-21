@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
   private TextView statusView;
   private LocalModelControls localControls;
   private boolean noticesLoading;
+  private Thread noticesWorker;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -115,14 +116,28 @@ public class MainActivity extends Activity {
             .setCancelable(false)
             .create();
     loading.show();
-    new Thread(
+    noticesWorker =
+        new Thread(
             () -> {
               final List<String> loadedPages =
                   readNotices(() -> getAssets().open("third_party_notices.txt"));
               runOnUiThread(() -> showLoadedNoticesIfStillHere(loading, loadedPages));
             },
-            "denyut-license-notices")
-        .start();
+            "denyut-license-notices");
+    noticesWorker.start();
+  }
+
+  /**
+   * Waits for the notices worker to finish, so a test decides when the answer was posted instead of
+   * racing the worker and hoping.
+   *
+   * <p>Without this the answer's own probe was covered in some runs and not in others on the same
+   * code: whether the worker got to post before the test let go of the looper was luck, and a
+   * measurement that is sometimes missing cannot gate anything.
+   */
+  void awaitNoticesWorker(long millis) throws InterruptedException {
+    Thread worker = noticesWorker;
+    if (worker != null) worker.join(millis);
   }
 
   /**
