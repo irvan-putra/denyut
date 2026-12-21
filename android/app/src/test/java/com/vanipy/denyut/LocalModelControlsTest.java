@@ -363,6 +363,17 @@ public class LocalModelControlsTest {
   }
 
   @Test
+  public void theFileCanOnlyBeReplacedWithNothingInFlightAndNothingLoaded() {
+    // The four states the choose control answers from, asked of the predicate itself.
+    assertTrue(
+        "idle and unloaded: the file can be replaced",
+        LocalModelControls.canChoose(false, "unloaded"));
+    assertFalse("work in flight: not now", LocalModelControls.canChoose(true, "unloaded"));
+    assertFalse("a model is loaded: not under it", LocalModelControls.canChoose(false, "loaded"));
+    assertFalse("both: no", LocalModelControls.canChoose(true, "loaded"));
+  }
+
+  @Test
   public void theTickEnablesEachControlForTheStateItFinds() throws Exception {
     // The four states the panel answers from: the gate, the work in flight, the file on disk, and
     // whether a model is loaded. Each control's answer is seen both ways.

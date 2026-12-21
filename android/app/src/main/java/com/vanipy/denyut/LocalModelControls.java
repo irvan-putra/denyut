@@ -23,7 +23,7 @@ public final class LocalModelControls {
         public void run() {
           status.setText("Local Gemma trial: " + LocalModelWork.status());
           boolean busy = LocalModelWork.busy();
-          choose.setEnabled(!busy && "unloaded".equals(LocalGemma.status()));
+          choose.setEnabled(canChoose(busy, LocalGemma.status()));
           load.setEnabled(
               LocalModelWork.gate()
                   && !busy
@@ -37,6 +37,18 @@ public final class LocalModelControls {
           handler.postDelayed(this, 500);
         }
       };
+
+  /**
+   * Whether the model file can be replaced: nothing in flight, and no model loaded to lose.
+   *
+   * <p>A named predicate because the panel's answer here is a fact about two inputs, not about the
+   * panel: the tick decides it from whatever state it finds, and a test decides it from the four
+   * states directly. Left inline, one of the four was only reachable by catching the tick in a
+   * particular moment.
+   */
+  static boolean canChoose(boolean busy, String modelStatus) {
+    return !busy && "unloaded".equals(modelStatus);
+  }
 
   public LocalModelControls(Activity activity, LinearLayout layout) {
     this.activity = activity;
