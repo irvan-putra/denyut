@@ -26,6 +26,13 @@ has to go - and it is meant to be used by hand, with the deletion in the same co
 `--print-baseline` writes nothing and prints the JSON, for the run that has to hand the numbers
 back to a person.
 
+Both counters, the same way
+---------------------------
+Lines are not the whole story: a file can keep every line covered while losing the branches inside
+those lines, and a test that stops taking one side of an if is exactly that. So the covered branch
+count is recorded and ratcheted beside the line count, per file and in total, with the same three
+failures: below its record, at zero, or above the record without the baseline following.
+
 The check also fails when the report is ABOVE the record. A ratchet that only refuses to go down
 is a floor, not a ratchet: it can sit still while coverage climbs and then wave through a later
 drop back to the old floor. So a run that covers more lines than the baseline records is red until
@@ -56,31 +63,74 @@ DEFAULT_BASELINE = "android/tools/coverage-baseline.json"
 
 
 def read_report(path):
-    """Covered and total lines for every source file, plus the run total."""
+    """Covered lines and covered branches per source file, plus the run totals for both."""
     root = ET.parse(path).getroot()
-    files = {}
+    lines = {}
+    branches = {}
     for pkg in root.iter("package"):
         pkg_name = pkg.get("name", "")
         for sf in pkg.iter("sourcefile"):
-            line = (0, 0)
+            counts = {"LINE": (0, 0), "BRANCH": (0, 0)}
             for c in sf:
-                if c.tag == "counter" and c.get("type") == "LINE":
-                    line = (int(c.get("missed") or 0), int(c.get("covered") or 0))
-            files[pkg_name + "/" + sf.get("name")] = line[1]
-    total = (0, 0)
+                if c.tag == "counter" and c.get("type") in counts:
+                    counts[c.get("type")] = (
+                        int(c.get("missed") or 0),
+                        int(c.get("covered") or 0),
+                    )
+            key = pkg_name + "/" + sf.get("name")
+            lines[key] = counts["LINE"][1]
+            # A file with no branches at all carries no BRANCH counter; it is not a file at zero.
+            if sum(counts["BRANCH"]) > 0:
+                branches[key] = counts["BRANCH"][1]
+    total = {"LINE": (0, 0), "BRANCH": (0, 0)}
     for c in root:
-        if c.tag == "counter" and c.get("type") == "LINE":
-            total = (int(c.get("missed") or 0), int(c.get("covered") or 0))
-    return files, total
+        if c.tag == "counter" and c.get("type") in total:
+            total[c.get("type")] = (
+                int(c.get("missed") or 0),
+                int(c.get("covered") or 0),
+            )
+    return lines, branches, total
 
 
-def baseline_json(files, covered_total):
+def baseline_json(lines, branches, lines_total, branches_total):
     return (
         json.dumps(
-            {"total": covered_total, "files": dict(sorted(files.items()))}, indent=1
+            {
+                "total": lines_total,
+                "branches_total": branches_total,
+                "files": dict(sorted(lines.items())),
+                "branches": dict(sorted(branches.items())),
+            },
+            indent=1,
         )
         + "\n"
     )
+
+
+def compare(now, now_total, record, recorded_total, label):
+    """The two lists a ratchet produces: what fell, and what rose without the record following."""
+    fell = []
+    behind = []
+    for name in sorted(now):
+        covered = now[name]
+        recorded = record.get(name)
+        if covered == 0:
+            fell.append(f"{name}: 0 covered {label}")
+        elif recorded is not None and covered < recorded:
+            fell.append(f"{name}: {recorded} -> {covered} covered {label}")
+    if recorded_total is not None and now_total < recorded_total:
+        fell.append(f"total: {recorded_total} -> {now_total} covered {label}")
+
+    for name in sorted(now):
+        covered = now[name]
+        recorded = record.get(name)
+        if recorded is None:
+            behind.append(f"{name}: not in the baseline ({covered} covered {label})")
+        elif covered > recorded:
+            behind.append(f"{name}: {recorded} -> {covered} covered {label}")
+    if recorded_total is not None and now_total > recorded_total:
+        behind.append(f"total: {recorded_total} -> {now_total} covered {label}")
+    return fell, behind
 
 
 def main():
@@ -97,12 +147,14 @@ def main():
             f"no merged report at {args.report}: the device step produced nothing to check"
         )
         return 1
-    files, total = read_report(args.report)
-    covered_total = total[1]
-    lines_total = total[0] + total[1]
+    lines, branches, total = read_report(args.report)
+    lines_covered, lines_all = total["LINE"][1], sum(total["LINE"])
+    branches_covered, branches_all = total["BRANCH"][1], sum(total["BRANCH"])
 
     if args.print_baseline:
-        sys.stdout.write(baseline_json(files, covered_total))
+        sys.stdout.write(
+            baseline_json(lines, branches, lines_covered, branches_covered)
+        )
         return 0
 
     if args.update:
@@ -110,26 +162,34 @@ def main():
             with open(args.baseline) as fh:
                 old = json.load(fh)
         except FileNotFoundError:
-            old = {"files": {}, "total": 0}
-        lowered = [n for n, c in files.items() if c < old["files"].get(n, 0)]
-        gone = [n for n in old["files"] if n not in files]
-        if (lowered or covered_total < old["total"] or gone) and not args.force:
-            for n in lowered:
-                print(f"refusing to lower {n}: {old['files'][n]} -> {files[n]}")
-            if covered_total < old["total"]:
-                print(f"refusing to lower the total: {old['total']} -> {covered_total}")
-            for n in gone:
+            old = {"files": {}, "total": 0, "branches": {}, "branches_total": 0}
+        fell, _ = compare(
+            lines, lines_covered, old.get("files", {}), old.get("total", 0), "lines"
+        )
+        fell_branches, _ = compare(
+            branches,
+            branches_covered,
+            old.get("branches", {}),
+            old.get("branches_total", 0),
+            "branches",
+        )
+        gone = [n for n in old.get("files", {}) if n not in lines]
+        if (fell or fell_branches or gone) and not args.force:
+            for message in fell + fell_branches:
+                print(f"refusing to lower {message}")
+            for name in gone:
                 print(
-                    f"{n} is gone from the report; --force if it was deleted on purpose"
+                    f"{name} is gone from the report; --force if it was deleted on purpose"
                 )
             print(
                 "A ratchet only goes up. Fix the regression, or use --force for a deletion."
             )
             return 1
         with open(args.baseline, "w") as fh:
-            fh.write(baseline_json(files, covered_total))
+            fh.write(baseline_json(lines, branches, lines_covered, branches_covered))
         print(
-            f"baseline written: {covered_total}/{lines_total} lines, {len(files)} files"
+            f"baseline written: {lines_covered}/{lines_all} lines, "
+            f"{branches_covered}/{branches_all} branches, {len(lines)} files"
         )
         return 0
 
@@ -140,47 +200,32 @@ def main():
         print(f"no baseline at {args.baseline}: run with --update once, deliberately")
         return 1
 
-    problems = []
-    for name in sorted(files):
-        covered = files[name]
-        recorded = base["files"].get(name)
-        if covered == 0:
-            problems.append(f"{name}: 0 covered lines")
-        elif recorded is not None and covered < recorded:
-            problems.append(f"{name}: {recorded} -> {covered} covered lines")
-    if covered_total < base["total"]:
-        problems.append(f"total: {base['total']} -> {covered_total} covered lines")
+    fell, behind = compare(
+        lines, lines_covered, base.get("files", {}), base.get("total"), "lines"
+    )
+    fell_branches, behind_branches = compare(
+        branches,
+        branches_covered,
+        base.get("branches", {}),
+        base.get("branches_total"),
+        "branches",
+    )
 
-    behind = []
-    for name in sorted(files):
-        covered = files[name]
-        recorded = base["files"].get(name)
-        if recorded is None:
-            behind.append(f"{name}: not in the baseline ({covered} covered lines)")
-        elif covered > recorded:
-            behind.append(f"{name}: {recorded} -> {covered} covered lines")
-    if covered_total > base["total"]:
-        behind.append(f"total: {base['total']} -> {covered_total} covered lines")
-
-    if problems:
-        print(
-            f"coverage ratchet FAILED ({covered_total}/{lines_total} lines now, "
-            f"{base['total']} recorded)"
-        )
-        for p in problems:
-            print("  " + p)
-        print(
-            "Nothing may drop and nothing may sit at zero. Raise it, do not lower the gate."
-        )
+    summary = (
+        f"{lines_covered}/{lines_all} lines, {branches_covered}/{branches_all} branches now, "
+        f"{base.get('total')} lines and {base.get('branches_total')} branches recorded"
+    )
+    if fell or fell_branches:
+        print(f"coverage ratchet FAILED ({summary})")
+        for message in fell + fell_branches:
+            print("  " + message)
+        print("Nothing may drop and nothing may sit at zero. Raise it, do not lower the gate.")
         return 1
 
-    if behind:
-        print(
-            f"coverage ratchet did not rise ({covered_total}/{lines_total} lines now, "
-            f"{base['total']} recorded)"
-        )
-        for b in behind:
-            print("  " + b)
+    if behind or behind_branches:
+        print(f"coverage ratchet did not rise ({summary})")
+        for message in behind + behind_branches:
+            print("  " + message)
         print(
             "Coverage went up and the record did not follow. Run "
             "android/tools/coverage-ratchet.py --update and commit "
@@ -189,8 +234,9 @@ def main():
         return 1
 
     print(
-        f"coverage ratchet ok: {covered_total}/{lines_total} lines "
-        f"({100.0 * covered_total / lines_total:.2f}%), {len(files)} files, "
+        f"coverage ratchet ok: {lines_covered}/{lines_all} lines "
+        f"({100.0 * lines_covered / lines_all:.2f}%), {branches_covered}/{branches_all} branches "
+        f"({100.0 * branches_covered / branches_all:.2f}%), {len(lines)} files, "
         f"every file at or above its record"
     )
     return 0

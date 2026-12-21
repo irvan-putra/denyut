@@ -1,5 +1,6 @@
 {
  "total": 744,
+ "branches_total": 303,
  "files": {
   "com/vanipy/denyut/BotService.java": 45,
   "com/vanipy/denyut/DemoData.java": 17,
@@ -15,5 +16,20 @@
   "com/vanipy/denyut/PythonBridge.java": 18,
   "com/vanipy/denyut/ServerBin.java": 7,
   "com/vanipy/denyut/StoreSnapshot.java": 41
+ },
+ "branches": {
+  "com/vanipy/denyut/BotService.java": 10,
+  "com/vanipy/denyut/DemoData.java": 2,
+  "com/vanipy/denyut/DenyutWidgetProvider.java": 55,
+  "com/vanipy/denyut/LocalGemma.java": 24,
+  "com/vanipy/denyut/LocalModelControls.java": 34,
+  "com/vanipy/denyut/LocalModelWork.java": 37,
+  "com/vanipy/denyut/MainActivity.java": 35,
+  "com/vanipy/denyut/ModelFile.java": 34,
+  "com/vanipy/denyut/NoticePager.java": 10,
+  "com/vanipy/denyut/NoticePages.java": 18,
+  "com/vanipy/denyut/PythonBridge.java": 10,
+  "com/vanipy/denyut/ServerBin.java": 4,
+  "com/vanipy/denyut/StoreSnapshot.java": 30
  }
 }
