@@ -154,22 +154,21 @@ val appClasses: (Project) -> FileCollection = { project ->
         .matching {
             include("com/vanipy/denyut/**")
             exclude("**/R.class", "**/R\$*.class", "**/BuildConfig.class")
-            // The one class a JVM report cannot see: LitertEngine builds LitertLM's Engine and
-            // calls its native methods, which exist only on a device. It is covered instead by
-            // android/app/src/androidTest/java/com/vanipy/denyut/LitertEngineTest, which the
-            // android-test job runs on an emulator. Named here, with its proof, rather than
-            // dropped quietly.
-            exclude("**/LocalGemma\$LitertEngine.class")
-            // DenyutWidgetProvider's two provider callbacks (onUpdate and onAppWidgetOptionsChanged)
-            // need the system to hand over a real widget id and its options: Robolectric has no
-            // provider info to resolve, and an emulator test cannot bind a widget to a launcher.
-            // Everything the widget draws is covered by WidgetRenderTest through buildViews.
+            // Two classes used to be left out here because a JVM report could not see them:
+            // LocalGemma$LitertEngine (it builds LitertLM's Engine and calls native methods) and
+            // PythonBridge (it starts the interpreter). Both are measured now: the coverage-device
+            // job runs their androidTest classes under JaCoCo on an emulator and
+            // mergedCoverageReport merges that execution data with the unit tests'. An exclusion
+            // whose reason has gone is just a hole in the measurement, so they are back in.
+            //
+            // DenyutWidgetProvider is the last one standing. Its two provider callbacks (onUpdate
+            // and onAppWidgetOptionsChanged) need the system to hand over a real widget id and its
+            // options: Robolectric has no provider info to resolve, and an emulator test cannot
+            // bind a widget to a launcher either, so the device run does not reach them. Everything
+            // the widget draws is covered by WidgetRenderTest through buildViews. Kept out with its
+            // reason written down, not dropped quietly, and the callbacks are the next question
+            // rather than a settled exception.
             exclude("**/DenyutWidgetProvider.class")
-            // PythonBridge's real path - starting the interpreter and calling into it - exists only
-            // on a device. It is proved by androidTest/java/com/vanipy/denyut/PythonBridgeTest in
-            // the android-test job; what a JVM test can do with it is a stand-in, which is not the
-            // thing worth measuring.
-            exclude("**/PythonBridge.class")
         }
 }
 
