@@ -34,7 +34,13 @@ public class DemoDataTest {
     assertEquals(30, due.get(Calendar.MINUTE));
     assertEquals(0, due.get(Calendar.SECOND));
     assertTrue(due.getTimeInMillis() > now);
-    assertEquals(Calendar.getInstance().get(Calendar.DAY_OF_YEAR), due.get(Calendar.DAY_OF_YEAR));
+    // Against the day of `now`, not the day of the real clock. This compared with
+    // Calendar.getInstance() and so only passed while the machine's date happened to be the
+    // hard-coded 2026-12-20: it failed at 00:04Z on 21 December having passed at 23:47Z, which is
+    // a verdict that changes with the hour. The sibling test below already does it this way.
+    Calendar today = Calendar.getInstance();
+    today.setTimeInMillis(now);
+    assertEquals(today.get(Calendar.DAY_OF_YEAR), due.get(Calendar.DAY_OF_YEAR));
   }
 
   @Test
