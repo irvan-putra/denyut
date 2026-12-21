@@ -58,7 +58,9 @@ def test_a_gate_that_comes_back_fails_the_check(monkeypatch, capsys):
     monkeypatch.setattr(
         pathlib.Path,
         "read_text",
-        lambda self, *a, **k: "private static final boolean ACTIVATION_REVIEWED = true;",
+        lambda self, *a, **k: (
+            "private static final boolean ACTIVATION_REVIEWED = true;"
+        ),
     )
     with pytest.raises(SystemExit) as stop:
         runpy.run_path(GATES, run_name="__main__")
