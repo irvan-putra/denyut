@@ -1,9 +1,9 @@
 {
  "totals": {
-  "instructions": 3199,
-  "branches": 308,
-  "functions": 134,
-  "lines": 744
+  "instructions": 3212,
+  "branches": 310,
+  "functions": 135,
+  "lines": 747
  },
  "files": {
   "instructions": {
@@ -14,7 +14,7 @@
    "com/vanipy/denyut/LocalGemma.java": 247,
    "com/vanipy/denyut/LocalModelControls.java": 524,
    "com/vanipy/denyut/LocalModelWork.java": 273,
-   "com/vanipy/denyut/MainActivity.java": 649,
+   "com/vanipy/denyut/MainActivity.java": 662,
    "com/vanipy/denyut/ModelFile.java": 213,
    "com/vanipy/denyut/NoticePager.java": 58,
    "com/vanipy/denyut/NoticePages.java": 116,
@@ -29,7 +29,7 @@
    "com/vanipy/denyut/LocalGemma.java": 24,
    "com/vanipy/denyut/LocalModelControls.java": 36,
    "com/vanipy/denyut/LocalModelWork.java": 38,
-   "com/vanipy/denyut/MainActivity.java": 36,
+   "com/vanipy/denyut/MainActivity.java": 38,
    "com/vanipy/denyut/ModelFile.java": 34,
    "com/vanipy/denyut/NoticePager.java": 10,
    "com/vanipy/denyut/NoticePages.java": 18,
@@ -45,7 +45,7 @@
    "com/vanipy/denyut/LocalGemma.java": 13,
    "com/vanipy/denyut/LocalModelControls.java": 24,
    "com/vanipy/denyut/LocalModelWork.java": 19,
-   "com/vanipy/denyut/MainActivity.java": 29,
+   "com/vanipy/denyut/MainActivity.java": 30,
    "com/vanipy/denyut/ModelFile.java": 7,
    "com/vanipy/denyut/NoticePager.java": 7,
    "com/vanipy/denyut/NoticePages.java": 2,
@@ -61,7 +61,7 @@
    "com/vanipy/denyut/LocalGemma.java": 74,
    "com/vanipy/denyut/LocalModelControls.java": 134,
    "com/vanipy/denyut/LocalModelWork.java": 80,
-   "com/vanipy/denyut/MainActivity.java": 159,
+   "com/vanipy/denyut/MainActivity.java": 162,
    "com/vanipy/denyut/ModelFile.java": 40,
    "com/vanipy/denyut/NoticePager.java": 12,
    "com/vanipy/denyut/NoticePages.java": 22,
