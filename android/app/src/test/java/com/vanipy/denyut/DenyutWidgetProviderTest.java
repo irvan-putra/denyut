@@ -21,12 +21,13 @@ import org.robolectric.shadows.ShadowAppWidgetManager;
 /**
  * The two callbacks the system calls on the widget provider, called the way the system calls them.
  *
- * <p>They were the last class kept out of the coverage measurement, on the argument that a widget id
- * only exists once a launcher binds the widget. That is true of the binding, not of the callbacks:
- * the system hands the provider an AppWidgetManager and a widget id, and both are reachable here -
- * a real manager, a widget the shadow created, the id the manager reports for this provider. What
- * this proves is the callback body itself: the ids it is given, the options it reads, the views it
- * pushes back. The drawing inside buildViews is already covered by WidgetRenderTest.
+ * <p>They were the last class kept out of the coverage measurement, on the argument that a widget
+ * id only exists once a launcher binds the widget. That is true of the binding, not of the
+ * callbacks: the system hands the provider an AppWidgetManager and a widget id, and both are
+ * reachable here - a real manager, a widget the shadow created, the id the manager reports for this
+ * provider. What this proves is the callback body itself: the ids it is given, the options it
+ * reads, the views it pushes back. The drawing inside buildViews is already covered by
+ * WidgetRenderTest.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
