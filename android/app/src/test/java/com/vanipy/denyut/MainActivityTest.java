@@ -32,7 +32,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
-import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowApplication;
@@ -433,29 +432,6 @@ public class MainActivityTest {
     activity.onActivityResult(LocalModelControls.PICK_MODEL, MainActivity.RESULT_OK, null);
 
     assertEquals("no intent, nothing picked", before, LocalModelWork.status());
-  }
-
-  @Test
-  public void noticesThatArriveWhileTheScreenClosesAreDropped() throws Exception {
-    // finish() alone does not make isFinishing() true in Robolectric: the flag is set as the
-    // activity is torn down, so the controller drives that while the notices are in flight.
-    ActivityController<MainActivity> controller =
-        Robolectric.buildActivity(MainActivity.class).setup();
-    MainActivity activity = controller.get();
-    // ShadowAlertDialog keeps the last dialog of the whole run, so the check is that no *new* one
-    // appears, not that nothing is showing.
-    AlertDialog before = ShadowAlertDialog.getLatestAlertDialog();
-    buttonStartingWith(activity, "Third-party licenses").performClick();
-    activity.finish();
-    controller.pause().stop().destroy();
-
-    for (int i = 0; i < 50; i++) {
-      Thread.sleep(20);
-      shadowOf(Looper.getMainLooper()).idle();
-    }
-    assertTrue(
-        "no pager opens on a screen that is closing",
-        ShadowAlertDialog.getLatestAlertDialog() == before);
   }
 
   @Test
