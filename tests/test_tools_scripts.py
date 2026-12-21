@@ -89,10 +89,14 @@ def test_a_wheel_that_does_not_match_its_digest_is_refused(tmp_path, monkeypatch
 
 
 def test_the_repository_gate_script_fails_when_a_gate_is_not_false(monkeypatch, capsys):
+    # Every source reads as an empty class, so both files are wrong at once. The LocalGemma check
+    # passes on that: its invariant is the absence of a gate, and "class X {}" has none. The pin on
+    # LocalModelWork's answer is what has to fail, which is the first real failure the script hits.
     monkeypatch.setattr(pathlib.Path, "read_text", lambda self, *a, **k: "class X {}")
     with pytest.raises(SystemExit) as stop:
         runpy.run_path(GATES, run_name="__main__")
-    assert "LocalGemma has no activation gate left" in str(stop.value.code)
+    assert "LocalModelWork activation gate is missing" in str(stop.value.code)
+    assert "PASS: LocalGemma has no activation gate left" in capsys.readouterr().out
 
 
 def test_running_the_fetch_script_writes_the_binary(tmp_path, monkeypatch):

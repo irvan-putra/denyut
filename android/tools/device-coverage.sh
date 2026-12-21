@@ -45,7 +45,7 @@ fi
 
 mkdir -p app/build/device-coverage
 failed=""
-for cls in PythonBridgeTest LitertEngineTest ModelLoadTest; do
+for cls in PythonBridgeTest LitertEngineTest ModelLoadTest LocalModelImportTest; do
   adb shell am instrument -w \
     -e class "com.vanipy.denyut.$cls" \
     -e coverage true \

@@ -105,6 +105,33 @@ public class LocalModelWorkTest {
   }
 
   @Test
+  public void aLoadWithTheGateClosedSaysItIsGatedAndStartsNoWork() {
+    LocalModelWork.useForTest(false, worker(), null);
+
+    LocalModelWork.load(app());
+
+    assertTrue(
+        "the closed gate is reported, not run through",
+        LocalModelWork.status().contains("Activation gated"));
+    assertFalse("nothing was handed to the worker", LocalModelWork.busy());
+  }
+
+  @Test
+  public void anImportFromAProviderThatHandsBackNothingSaysItFailed() throws Exception {
+    LocalModelWork.useForTest(true, worker(), 3L);
+    Uri empty = Uri.parse("content://com.vanipy.denyut.test/hands-back-nothing");
+    shadowOf(app().getContentResolver()).registerInputStream(empty, null);
+
+    LocalModelWork.importSelected(app(), empty);
+    awaitIdle();
+
+    assertTrue(
+        "a null stream is a failed import, not a crash: " + LocalModelWork.status(),
+        LocalModelWork.status().contains("Import failed; previous file kept."));
+    assertFalse("the import has stopped", LocalModelWork.importing());
+  }
+
+  @Test
   public void unloadRunsAndLeavesTheImportedFileOnDisk() {
     LocalModelWork.useForTest(true, worker(), null);
     LocalModelWork.unload();
