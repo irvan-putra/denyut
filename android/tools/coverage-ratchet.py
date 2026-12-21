@@ -282,16 +282,6 @@ def main():
     summary = ", ".join(
         f"{totals[label][1]}/{sum(totals[label])} {label}" for _, label in MEASURES
     )
-    short = shortfalls(totals)
-    if short:
-        print(f"coverage gate FAILED ({summary} now): not every measure is fully covered")
-        for message in short:
-            print("  " + message)
-        print(
-            "All four measures are required at 100%, with no exclusions and no ignore lists: "
-            "write the test, or delete the code a test cannot reach."
-        )
-        return 1
     if fell:
         print(f"coverage ratchet FAILED ({summary} now, against the record)")
         for message in fell:
@@ -306,6 +296,19 @@ def main():
             "Coverage went up and the record did not follow. Run "
             "android/tools/coverage-ratchet.py --update and commit "
             "android/tools/coverage-baseline.json in the same change."
+        )
+        return 1
+
+    # Asked last, so a run that dropped below its record says so in its own words first: the two
+    # failures are different news - a regression, or new code with no test behind it.
+    short = shortfalls(totals)
+    if short:
+        print(f"coverage gate FAILED ({summary} now): not every measure is fully covered")
+        for message in short:
+            print("  " + message)
+        print(
+            "All four measures are required at 100%, with no exclusions and no ignore lists: "
+            "write the test, or delete the code a test cannot reach."
         )
         return 1
 
