@@ -40,6 +40,10 @@ android {
             // JaCoCo measures only a covered run: without this AGP writes no exec file,
             // jacocoTestReport is skipped, and the 100% gate verifies nothing at all.
             enableUnitTestCoverage = true
+            // The device half of the same measurement. Off unless asked for, because it
+            // instruments the debug APK: android/tools/device-coverage.sh passes
+            // -PdeviceCoverage, every other build stays exactly as it was.
+            testCoverageEnabled = project.hasProperty("deviceCoverage")
         }
     }
 
@@ -172,6 +176,31 @@ val appClasses: (Project) -> FileCollection = { project ->
 val execData: (Project) -> FileTree = { project ->
     project.fileTree(project.layout.buildDirectory.dir("outputs/unit_test_code_coverage/debugUnitTest")) {
         include("**/*.exec")
+    }
+}
+
+// The instrumented run's execution data: one .ec per androidTest class, written on the device and
+// pulled into app/build/device-coverage by android/tools/device-coverage.sh.
+val deviceData: (Project) -> FileTree = { project ->
+    project.fileTree(project.layout.buildDirectory.dir("device-coverage")) {
+        include("**/*.ec")
+        include("**/*.exec")
+    }
+}
+
+// One number for the whole app: the JVM tests' coverage plus the instrumented run's. The classes
+// a JVM test cannot reach (the interpreter bridge, the engine, the model wrappers' success path)
+// are measured on the emulator, and this report is what the gate is read from. Same measured
+// classes as jacocoTestReport: no class is added or dropped for this report.
+tasks.register<JacocoReport>("mergedCoverageReport") {
+    dependsOn("testDebugUnitTest")
+    classDirectories.setFrom(appClasses(project))
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(execData(project), deviceData(project))
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        csv.required.set(true)
     }
 }
 

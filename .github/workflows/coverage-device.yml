@@ -1,0 +1,106 @@
+# Instrumented coverage: the half of the app no JVM test can reach.
+#
+# PythonBridge, LocalGemma$LitertEngine and the success path of ModelFile's public wrappers run
+# only on a device - an interpreter, an engine with native methods, and the real model file. This
+# job runs each androidTest class in its own instrument session with JaCoCo on, pulls the .ec
+# files, and builds :app:mergedCoverageReport over the unit tests' coverage plus theirs.
+#
+# Manual trigger only. No secrets beyond the model fetch's HF_TOKEN, contents: read.
+name: coverage-device
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-device
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Chaquopy builds the Python half with a host Python 3.12, the same as the build job.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          test -w /dev/kvm || { echo 'KVM unavailable to this job; refusing a silent TCG run' >&2; exit 1; }
+      # The success path of ModelFile exists only against the real model, so the same artifact the
+      # android-test job fetches is fetched here. Cached by workflow hash, so a rerun downloads
+      # nothing.
+      - name: Cache the model file
+        if: vars.DENYUT_MODEL_URL != ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/denyut/models
+          key: denyut-model-${{ hashFiles('.github/workflows/android.yml') }}
+      - name: Fetch the model file and measure it
+        if: vars.DENYUT_MODEL_URL != ''
+        env:
+          MODEL_URL: ${{ vars.DENYUT_MODEL_URL }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.cache/denyut/models
+          file=~/.cache/denyut/models/model.litertlm
+          if [ ! -f "$file" ]; then
+            echo "fetching $MODEL_URL"
+            start=$(date +%s)
+            auth=()
+            if [ -n "${HF_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer $HF_TOKEN"); fi
+            curl -fL --retry 3 --retry-delay 5 "${auth[@]}" -o "$file.part" "$MODEL_URL"
+            mv "$file.part" "$file"
+            echo "fetch seconds: $(( $(date +%s) - start ))"
+          else
+            echo "already cached"
+          fi
+          ls -l "$file"
+          sha256sum "$file"
+          echo "MODEL_BYTES=$(stat -c%s "$file")" >> "$GITHUB_ENV"
+          echo "MODEL_SHA256=$(sha256sum "$file" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          df -h / /tmp | sed -n '1,4p'
+      - name: Instrumented run under coverage, then the merged report
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -dns-server 8.8.8.8,1.1.1.1
+          # The APK is arm64-only and this image carries libndk_translation, the same arrangement
+          # the android-test job already runs the instrumented tests under.
+          script: sh android/tools/device-coverage.sh
+      - name: Merged coverage by class
+        if: always()
+        run: |
+          python3 android/tools/coverage-summary.py \
+            android/app/build/reports/jacoco/mergedCoverageReport/mergedCoverageReport.csv
+      - name: Missed lines in the merged report
+        if: always()
+        run: |
+          python3 android/tools/coverage-missed.py \
+            android/app/build/reports/jacoco/mergedCoverageReport/mergedCoverageReport.xml
+          echo
+          echo "ModelFile, line by line:"
+          python3 android/tools/coverage-missed.py \
+            android/app/build/reports/jacoco/mergedCoverageReport/mergedCoverageReport.xml ModelFile.java
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-coverage
+          path: |
+            android/app/build/device-coverage/
+            android/app/build/reports/jacoco/mergedCoverageReport/
+          if-no-files-found: warn
