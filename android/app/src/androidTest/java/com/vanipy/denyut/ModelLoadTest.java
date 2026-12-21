@@ -46,6 +46,37 @@ public class ModelLoadTest {
     assertEquals("the app expects the hash that arrived", ModelFile.EXPECTED_SHA256, sha);
   }
 
+  /**
+   * The success path of the two public wrappers, which no JVM test can take.
+   *
+   * <p>{@code ModelFile.verify(File)} and {@code ModelFile.importSelected} pin the real model's
+   * size and hash, so every test that calls them makes them fail on purpose: wrong size, wrong
+   * hash, no destination. JaCoCo marks a block covered only when the probe at its end is reached,
+   * so a delegate that throws out of the method leaves the wrapper's own call reading as not
+   * executed - which is why those lines were reported uncovered for days while the methods
+   * demonstrably ran. This takes the success path, on the only machine where it exists: one with
+   * the real file.
+   */
+  @Test
+  public void thePublicWrappersSucceedOnTheRealModel() throws Exception {
+    Assume.assumeTrue("no model file was handed to this run", argument("modelFile") != null);
+    File model = modelFile();
+    assertTrue("the job put the model where the app looks: " + model, model.isFile());
+
+    // The check the app itself calls, against the file the app ships with.
+    ModelFile.verify(model);
+
+    // And the import: real bytes in, a verified copy out, the source stream closed by us.
+    File destination = new File(context().getCacheDir(), "imported-model.litertlm");
+    if (destination.exists()) assertTrue(destination.delete());
+    try (java.io.InputStream in = new java.io.FileInputStream(model)) {
+      ModelFile.importSelected(in, destination, null);
+    }
+    assertEquals("the imported copy is the model", model.length(), destination.length());
+    assertTrue(destination.isFile());
+    assertTrue(destination.delete());
+  }
+
   @Test
   public void theAppsOwnLoadRunsAndAnswersOneQuestion() throws Exception {
     Assume.assumeTrue("no model file was handed to this run", argument("modelFile") != null);
