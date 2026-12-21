@@ -36,7 +36,11 @@ if [ -n "${MODEL_BYTES:-}" ] && [ -f "$model" ]; then
   set -- -e modelFile /data/data/com.vanipy.denyut/files/local-model/gemma3-270m-it-q8.litertlm \
     -e modelBytes "$MODEL_BYTES" -e modelSha256 "${MODEL_SHA256:-}"
 else
-  echo "no model file in this job: ModelLoadTest will skip and the success path stays unmeasured" >&2
+  # Not a warning: without the model, ModelLoadTest skips on Assume and the success path of the
+  # two ModelFile wrappers - the reason this job exists - goes unmeasured while everything stays
+  # green. A coverage run that measured nothing must not look like one that did.
+  echo "no model file in this job: the success path cannot be measured, refusing to report a number" >&2
+  exit 1
 fi
 
 mkdir -p app/build/device-coverage

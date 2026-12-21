@@ -43,7 +43,7 @@ android {
             // The device half of the same measurement. Off unless asked for, because it
             // instruments the debug APK: android/tools/device-coverage.sh passes
             // -PdeviceCoverage, every other build stays exactly as it was.
-            testCoverageEnabled = project.hasProperty("deviceCoverage")
+            isTestCoverageEnabled = project.hasProperty("deviceCoverage")
         }
     }
 
