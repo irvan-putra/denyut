@@ -413,6 +413,43 @@ public class MainActivityTest {
     assertFalse(LocalModelWork.busy());
   }
 
+
+  @Test
+  public void aCancelledPickerIsIgnored() {
+    MainActivity activity = build();
+    String before = LocalModelWork.status();
+
+    activity.onActivityResult(
+        LocalModelControls.PICK_MODEL, MainActivity.RESULT_CANCELED, new Intent());
+
+    assertEquals("a cancelled pick starts nothing", before, LocalModelWork.status());
+  }
+
+  @Test
+  public void aResultWithNoIntentIsIgnored() {
+    MainActivity activity = build();
+    String before = LocalModelWork.status();
+
+    activity.onActivityResult(LocalModelControls.PICK_MODEL, MainActivity.RESULT_OK, null);
+
+    assertEquals("no intent, nothing picked", before, LocalModelWork.status());
+  }
+
+  @Test
+  public void noticesThatArriveWhileTheScreenClosesAreDropped() throws Exception {
+    MainActivity activity = build();
+    buttonStartingWith(activity, "Third-party licenses").performClick();
+    activity.finish();
+
+    for (int i = 0; i < 50; i++) {
+      Thread.sleep(20);
+      shadowOf(Looper.getMainLooper()).idle();
+    }
+    AlertDialog latest = ShadowAlertDialog.getLatestAlertDialog();
+    assertTrue(
+        "nothing is left showing on a screen that is closing", latest == null || !latest.isShowing());
+  }
+
   @Test
   public void leavingTheScreenDetachesTheControlsAndComingBackReattaches() {
     MainActivity activity = build();

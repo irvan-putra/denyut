@@ -116,7 +116,6 @@ public class BotServiceTest {
     service.onDestroy();
   }
 
-
   @Test
   public void aThreadThatHasFinishedIsReplacedOnTheNextStart() throws Exception {
     // serve() returns at once here, so the bot thread ends; a second start must notice that and

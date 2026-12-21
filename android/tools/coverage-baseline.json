@@ -1,5 +1,5 @@
 {
- "total": 744,
+ "total": 745,
  "files": {
   "com/vanipy/denyut/BotService.java": 45,
   "com/vanipy/denyut/DemoData.java": 17,
@@ -7,9 +7,9 @@
   "com/vanipy/denyut/DenyutWidgetProvider.java": 91,
   "com/vanipy/denyut/LocalGemma.java": 74,
   "com/vanipy/denyut/LocalModelControls.java": 134,
-  "com/vanipy/denyut/LocalModelWork.java": 81,
+  "com/vanipy/denyut/LocalModelWork.java": 80,
   "com/vanipy/denyut/MainActivity.java": 159,
-  "com/vanipy/denyut/ModelFile.java": 38,
+  "com/vanipy/denyut/ModelFile.java": 40,
   "com/vanipy/denyut/NoticePager.java": 12,
   "com/vanipy/denyut/NoticePages.java": 23,
   "com/vanipy/denyut/PythonBridge.java": 18,

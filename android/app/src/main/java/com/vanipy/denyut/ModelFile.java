@@ -101,9 +101,9 @@ public final class ModelFile {
   /**
    * Removes a temporary the import left behind.
    *
-   * <p>A file that will not delete - the directory went read-only, the file is held open
-   * elsewhere - is handed to the JVM's exit hook instead of being thrown out of a finally, because
-   * the import's own failure is the one worth reporting.
+   * <p>A file that will not delete - the directory went read-only, the file is held open elsewhere
+   * - is handed to the JVM's exit hook instead of being thrown out of a finally, because the
+   * import's own failure is the one worth reporting.
    */
   static void discard(File temporary) {
     if (temporary.exists() && !temporary.delete()) temporary.deleteOnExit();

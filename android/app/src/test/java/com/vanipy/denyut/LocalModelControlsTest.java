@@ -13,6 +13,7 @@ import android.content.Intent;
 import android.os.Looper;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -354,6 +355,179 @@ public class LocalModelControlsTest {
       Thread.sleep(20);
     }
     throw new AssertionError("the picker never opened");
+  }
+
+
+  @Test
+  public void theTickEnablesEachControlForTheStateItFinds() {
+    // The four states the panel answers from: the gate, the work in flight, the file on disk, and
+    // whether a model is loaded. Each control's answer is seen both ways.
+    LocalModelWork.useForTest(false, null, null);
+    controls.detach();
+    controls.attach();
+    settle();
+    assertFalse("gate closed: no load", button("Load local model").isEnabled());
+    assertFalse("gate closed: no unload", button("Unload local model").isEnabled());
+
+    LocalModelWork.useForTest(true, null, null);
+    settle();
+    assertTrue("gate open: a file can be chosen", button("Choose downloaded model file").isEnabled());
+    assertFalse("nothing imported yet", button("Load local model").isEnabled());
+
+    File model = new File(activity.getFilesDir(), "local-model/gemma3-270m-it-q8.litertlm");
+    assertTrue(model.getParentFile().isDirectory() || model.getParentFile().mkdirs());
+    try {
+      assertTrue(model.createNewFile());
+      settle();
+      assertTrue("imported and unloaded: load is offered", button("Load local model").isEnabled());
+      assertFalse("nothing loaded to unload", button("Unload local model").isEnabled());
+    } catch (Exception failed) {
+      throw new AssertionError(failed);
+    } finally {
+      LocalModelWork.useForTest(null, null, null);
+    }
+  }
+
+  @Test
+  public void aLoadedModelMakesTheUnloadTheOnlyControl() throws Exception {
+    LocalGemma.initialize(
+        () ->
+            new LocalGemma.EngineHandle() {
+              @Override
+              public void initialize() {}
+
+              @Override
+              public String send(com.google.ai.edge.litertlm.ConversationConfig config,
+                  String text) {
+                return "";
+              }
+
+              @Override
+              public void close() {}
+            });
+    try {
+      settle();
+      assertFalse("a loaded model is not loaded twice", button("Load local model").isEnabled());
+      assertTrue("and it can be unloaded", button("Unload local model").isEnabled());
+      assertFalse(
+          "the file cannot be replaced under a loaded model",
+          button("Choose downloaded model file").isEnabled());
+    } finally {
+      LocalGemma.unload();
+    }
+  }
+
+  @Test
+  public void aConfirmedOwnerThatArrivesAfterThePanelIsGoneIsDropped() throws Exception {
+    CountDownLatch chosen = new CountDownLatch(1);
+    CountDownLatch answer = new CountDownLatch(1);
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          if ("local_owner_choices".equals(attr)) return "[{\"label\":\"Rani\",\"token\":\"t\"}]";
+          if ("select_local_owner".equals(attr)) {
+            chosen.countDown();
+            answer.await(5, TimeUnit.SECONDS);
+            return "true";
+          }
+          return "";
+        });
+    button("Select existing verified owner contact").performClick();
+    AlertDialog picker = awaitDialogWithItems();
+    shadowOf(picker).clickOnItem(0);
+    settle();
+    AlertDialog confirm = awaitTitle("Allow this contact to use local model?");
+    confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    assertTrue(chosen.await(5, TimeUnit.SECONDS));
+    controls.detach();
+    answer.countDown();
+
+    for (int i = 0; i < 20; i++) {
+      Thread.sleep(20);
+      settle();
+    }
+    assertFalse(
+        "no answer is shown for a panel that is gone", showing("Session owner selected."));
+  }
+
+  @Test
+  public void aConfirmedOwnerThatArrivesWhileTheScreenClosesIsDropped() throws Exception {
+    CountDownLatch chosen = new CountDownLatch(1);
+    CountDownLatch answer = new CountDownLatch(1);
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          if ("local_owner_choices".equals(attr)) return "[{\"label\":\"Rani\",\"token\":\"t\"}]";
+          if ("select_local_owner".equals(attr)) {
+            chosen.countDown();
+            answer.await(5, TimeUnit.SECONDS);
+            return "true";
+          }
+          return "";
+        });
+    button("Select existing verified owner contact").performClick();
+    AlertDialog picker = awaitDialogWithItems();
+    shadowOf(picker).clickOnItem(0);
+    settle();
+    AlertDialog confirm = awaitTitle("Allow this contact to use local model?");
+    confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    assertTrue(chosen.await(5, TimeUnit.SECONDS));
+    activity.finish();
+    answer.countDown();
+
+    for (int i = 0; i < 20; i++) {
+      Thread.sleep(20);
+      settle();
+    }
+    assertFalse("no answer is shown for a closing screen", showing("Session owner selected."));
+  }
+
+  @Test
+  public void aPickerFailureAfterThePanelIsGoneSaysNothing() throws Exception {
+    CountDownLatch asked = new CountDownLatch(1);
+    CountDownLatch fail = new CountDownLatch(1);
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          if ("local_owner_choices".equals(attr)) {
+            asked.countDown();
+            fail.await(5, TimeUnit.SECONDS);
+            throw new IllegalStateException("no bot");
+          }
+          return "";
+        });
+    button("Select existing verified owner contact").performClick();
+    assertTrue(asked.await(5, TimeUnit.SECONDS));
+    controls.detach();
+    fail.countDown();
+
+    for (int i = 0; i < 20; i++) {
+      Thread.sleep(20);
+      settle();
+    }
+    assertFalse("no message for a panel that is gone", showing("Owner choices unavailable"));
+  }
+
+  @Test
+  public void aPickerFailureWhileTheScreenClosesSaysNothing() throws Exception {
+    CountDownLatch asked = new CountDownLatch(1);
+    CountDownLatch fail = new CountDownLatch(1);
+    PythonBridge.useForTest(
+        (module, attr, args) -> {
+          if ("local_owner_choices".equals(attr)) {
+            asked.countDown();
+            fail.await(5, TimeUnit.SECONDS);
+            throw new IllegalStateException("no bot");
+          }
+          return "";
+        });
+    button("Select existing verified owner contact").performClick();
+    assertTrue(asked.await(5, TimeUnit.SECONDS));
+    activity.finish();
+    fail.countDown();
+
+    for (int i = 0; i < 20; i++) {
+      Thread.sleep(20);
+      settle();
+    }
+    assertFalse("no message for a closing screen", showing("Owner choices unavailable"));
   }
 
   @Test

@@ -394,7 +394,6 @@ public class LocalModelWorkTest {
     assertFalse(LocalModelWork.importing());
   }
 
-
   @Test
   public void anImportWhenTheModelDirectoryCannotBeMadeSaysSo() throws Exception {
     File directory = new File(app().getFilesDir(), "local-model");

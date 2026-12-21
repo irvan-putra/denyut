@@ -9,6 +9,7 @@ import android.app.Application;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.os.Bundle;
+import java.io.File;
 import android.view.View;
 import android.widget.TextView;
 import org.junit.Test;
@@ -53,6 +54,62 @@ public class DenyutWidgetProviderTest {
     TextView reminder = drawn.findViewById(R.id.widget_reminder);
     assertNotNull("the reminder line is part of what it pushed", reminder);
     assertTrue("and it says something: " + reminder.getText(), reminder.getText().length() > 0);
+  }
+
+
+  @Test
+  public void onUpdateWithNoWidgetsDrawsNothing() {
+    AppWidgetManager manager = AppWidgetManager.getInstance(app());
+
+    new DenyutWidgetProvider().onUpdate(app(), manager, new int[0]);
+
+    assertEquals("no widget was created, so none was updated", 0,
+        manager.getAppWidgetIds(new ComponentName(app(), DenyutWidgetProvider.class)).length);
+  }
+
+  @Test
+  public void oneOpenNoteReadsAsOneNote() throws Exception {
+    writeStore(1);
+
+    View drawn = apply(DenyutWidgetProvider.buildViews(app(), true, false, true));
+
+    String due = text(drawn, R.id.widget_reminder_due).toString();
+    assertTrue("one note is singular, not \"1 notes\": " + due, due.endsWith("1 note"));
+  }
+
+  @Test
+  public void moreThanNineHundredNinetyNineNotesReadAs999Plus() throws Exception {
+    writeStore(1000);
+
+    View drawn = apply(DenyutWidgetProvider.buildViews(app(), false, true, false));
+
+    assertEquals("999+", text(drawn, R.id.widget_reminder).toString());
+    assertEquals("notes", text(drawn, R.id.widget_reminder_due).toString());
+  }
+
+  private static void writeStore(int notes) throws Exception {
+    DemoMode.set(app(), false);
+    File store = new File(app().getFilesDir(), "store");
+    assertTrue(store.isDirectory() || store.mkdirs());
+    org.json.JSONArray open = new org.json.JSONArray();
+    for (int i = 0; i < notes; i++) open.put("note " + i);
+    org.json.JSONObject perAccount =
+        new org.json.JSONObject().put("open", open).put("archived", new org.json.JSONArray());
+    java.nio.file.Files.write(
+        new File(store, "notes.json").toPath(),
+        new org.json.JSONObject().put("owner@test", perAccount)
+            .toString()
+            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  }
+
+  private static View apply(android.widget.RemoteViews views) {
+    return views.apply(app(), new android.widget.FrameLayout(app()));
+  }
+
+  private static CharSequence text(View root, int id) {
+    TextView found = root.findViewById(id);
+    assertNotNull("the widget has the text view " + id, found);
+    return found.getText();
   }
 
   @Test
