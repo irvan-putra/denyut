@@ -32,6 +32,9 @@ import org.robolectric.shadows.ShadowAlertDialog;
 @Config(sdk = 34)
 public class LocalModelControlsTest {
 
+  /** How long a background answer is given before the test calls it a failure. */
+  private static final long WAIT_MS = 15_000;
+
   private final List<String> calls = new ArrayList<>();
   private Activity activity;
   private LinearLayout layout;
@@ -153,28 +156,45 @@ public class LocalModelControlsTest {
         });
   }
 
+  /**
+   * Waits for a dialog title. The budget is a deadline, not a guess at how fast the runner is: the
+   * answer to the picker arrives on a background thread, and a fixed two seconds was short enough
+   * that different tests in this class failed in different runs on the same commit
+   * (aChoiceThatExpires, confirmingAPeer, aPickerThatCannotAskPython all failed at this helper's
+   * throw, line 177). The message now says how long it waited, so a real hang is not mistaken for a
+   * slow machine.
+   */
   private static AlertDialog awaitTitle(String title) throws Exception {
-    for (int i = 0; i < 100; i++) {
+    long deadline = System.currentTimeMillis() + WAIT_MS;
+    int settles = 0;
+    while (System.currentTimeMillis() < deadline) {
       settle();
+      settles++;
       AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
       if (dialog != null && dialog.isShowing() && title.equals(shadowOf(dialog).getTitle())) {
         return dialog;
       }
       Thread.sleep(20);
     }
-    throw new AssertionError("no dialog titled " + title);
+    throw new AssertionError(
+        "no dialog titled " + title + " within " + WAIT_MS + " ms (" + settles + " settles)");
   }
 
   private static AlertDialog awaitMessage(String fragment) throws Exception {
-    for (int i = 0; i < 100; i++) {
+    long deadline = System.currentTimeMillis() + WAIT_MS;
+    int settles = 0;
+    while (System.currentTimeMillis() < deadline) {
       settle();
+      settles++;
       AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
-      if (dialog == null || !dialog.isShowing()) continue;
-      CharSequence message = shadowOf(dialog).getMessage();
-      if (message != null && message.toString().contains(fragment)) return dialog;
+      if (dialog != null && dialog.isShowing()) {
+        CharSequence message = shadowOf(dialog).getMessage();
+        if (message != null && message.toString().contains(fragment)) return dialog;
+      }
       Thread.sleep(20);
     }
-    throw new AssertionError("no dialog saying " + fragment);
+    throw new AssertionError(
+        "no dialog saying " + fragment + " within " + WAIT_MS + " ms (" + settles + " settles)");
   }
 
   private static boolean showing(String title) {
