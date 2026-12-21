@@ -438,10 +438,13 @@ public class MainActivityTest {
   @Test
   public void noticesThatArriveWhileTheScreenClosesAreDropped() throws Exception {
     // finish() alone does not make isFinishing() true in Robolectric: the flag is set as the
-    // activity is torn down, so the controller drives that here while the notices are in flight.
+    // activity is torn down, so the controller drives that while the notices are in flight.
     ActivityController<MainActivity> controller =
         Robolectric.buildActivity(MainActivity.class).setup();
     MainActivity activity = controller.get();
+    // ShadowAlertDialog keeps the last dialog of the whole run, so the check is that no *new* one
+    // appears, not that nothing is showing.
+    AlertDialog before = ShadowAlertDialog.getLatestAlertDialog();
     buttonStartingWith(activity, "Third-party licenses").performClick();
     activity.finish();
     controller.pause().stop().destroy();
@@ -450,11 +453,9 @@ public class MainActivityTest {
       Thread.sleep(20);
       shadowOf(Looper.getMainLooper()).idle();
     }
-    AlertDialog latest = ShadowAlertDialog.getLatestAlertDialog();
-    String title = latest == null ? null : String.valueOf(shadowOf(latest).getTitle());
-    assertFalse(
-        "the pager does not open on a screen that is closing: " + title,
-        "Third-party licenses and notices".equals(title));
+    assertTrue(
+        "no pager opens on a screen that is closing",
+        ShadowAlertDialog.getLatestAlertDialog() == before);
   }
 
   @Test
