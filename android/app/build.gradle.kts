@@ -110,7 +110,7 @@ dependencies {
 // list. The gate is the last piece of that and is not wired into check-android.sh until the
 // tests reach it.
 jacoco {
-    toolVersion = "0.8.12"
+    toolVersion = "0.8.16"
 }
 
 spotless {
