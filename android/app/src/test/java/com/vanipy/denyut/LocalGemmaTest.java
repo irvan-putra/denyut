@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -107,10 +108,16 @@ public class LocalGemmaTest {
   }
 
   @Test
-  public void loadingAMissingFileFailsAndLeavesTheModelUnloaded() {
-    assertThrows(Exception.class, () -> LocalGemma.load("/tmp/model.litertlm", "/tmp/cache"));
+  public void loadingAMissingFileFailsAndLeavesTheModelUnloaded() throws IOException {
+    File nowhere = Files.createTempDirectory("denyut-model").toFile();
+    File model = new File(nowhere, "model.litertlm");
+    File cache = new File(nowhere, "cache");
+
+    assertThrows(
+        Exception.class, () -> LocalGemma.load(model.getAbsolutePath(), cache.getAbsolutePath()));
 
     assertEquals("unloaded", LocalGemma.status());
+    nowhere.delete();
   }
 
   @Test
