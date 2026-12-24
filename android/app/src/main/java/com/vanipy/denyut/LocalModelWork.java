@@ -100,12 +100,12 @@ public final class LocalModelWork {
               detail = "Not enough free space for import plus 256 MiB headroom.";
               return;
             }
-            // No null check on the stream. The resolver's contract allows null only for a provider
-            // that hands back nothing, which no test can reach - Robolectric throws
-            // FileNotFoundException instead - and a null stream fails inside the import with the
-            // same "Import failed" answer as every other failure. A guard nothing can reach is a
-            // hole in the measurement, not a protection: it was the last uncovered line here.
+            // A provider that hands back nothing is a real answer from the resolver, and the
+            // test registers exactly that (anImportFromAProviderThatHandsBackNothingSaysItFailed),
+            // so the guard is covered rather than excused. The import still ends with the same
+            // "Import failed" answer as every other failure.
             try (InputStream in = app.getContentResolver().openInputStream(uri)) {
+              if (in == null) throw new IOException("The provider returned no stream");
               ModelFile.importSelected(
                   in,
                   target,
