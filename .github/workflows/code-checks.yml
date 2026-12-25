@@ -32,5 +32,17 @@ jobs:
           python-version: "3.12"
       - name: Install the dev tools
         run: python3 -m pip install --quiet -r requirements-dev.txt
-      - name: Lint, format, tests under coverage
+      # One JavaScript tool in a Python repository: bombadil drives the site in a browser, which is
+      # the only way to see a page whose own script throws on load. Node is pinned here, and the
+      # binary is fetched by tools/bootstrap.js, which holds the version and its sha256.
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Restore the fetched binary
+        uses: actions/cache@v4
+        with:
+          path: .tools/bin
+          key: binaries-${{ runner.os }}-${{ hashFiles('tools/bootstrap.js') }}
+      - name: Lint, format, tests under coverage, bombadil
         run: sh tools/check.sh
