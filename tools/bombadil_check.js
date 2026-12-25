@@ -515,9 +515,7 @@ async function entry(argv, o) {
   );
 }
 
-/* c8 ignore start */
-// The command line itself: covered by running the check (`npm run bombadil`), and by the unit
-// test that runs `--serve` against a fixture site.
+// The command line itself: exercised by every run of `sh tools/check.sh`, which is what CI runs.
 if (require.main === module)
   entry(process.argv.slice(2), {
     root: ROOT,
