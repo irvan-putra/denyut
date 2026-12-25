@@ -529,7 +529,6 @@ if (require.main === module)
   }).then((code) => {
     process.exitCode = code;
   });
-/* c8 ignore stop */
 
 module.exports = {
   BASE,

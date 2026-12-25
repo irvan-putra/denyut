@@ -1,8 +1,8 @@
 """The launcher icon generator: the inputs it refuses, and the picture it writes.
 
-It runs only when Pillow and the font are exactly the pinned ones, so these
-tests are also the record of why: a different rasterizer or font changes the
-pixels, and the icons are committed.
+It runs only when Pillow is exactly the pinned one, and the font it draws with is the vendored
+file whose digest the tool pins, so these tests are also the record of why: a different rasterizer
+or font changes the pixels, and the icons are committed.
 """
 
 import hashlib
@@ -27,10 +27,18 @@ def _pinned_font_is_here():
         return False
 
 
-needs_pinned_font = pytest.mark.skipif(
-    not _pinned_font_is_here(),
-    reason="the committed icons are only reproducible with the pinned font file",
-)
+def test_the_pinned_font_is_vendored():
+    """The font ships with the repository, so no machine has to have it installed.
+
+    This is a test rather than a skip: the icons are committed, and a run that quietly skipped
+    the comparison would report the icons as checked when nothing had compared them.
+    """
+    assert _pinned_font_is_here(), (
+        "the vendored font is missing or is not the pinned file: "
+        + bi.FONT_PATH
+        + " must be sha256 "
+        + bi.FONT_SHA256
+    )
 
 
 def any_font(monkeypatch):
@@ -114,7 +122,6 @@ def test_the_icon_writes_one_192px_file(tmp_path, monkeypatch):
     assert Image.open(written).size == (192, 192)
 
 
-@needs_pinned_font
 def test_main_writes_into_the_app_and_names_the_version(tmp_path, monkeypatch, capsys):
     (tmp_path / "tools").mkdir()
     monkeypatch.setattr(bi, "__file__", str(tmp_path / "tools" / "badge_icon.py"))
