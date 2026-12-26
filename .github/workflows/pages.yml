@@ -19,7 +19,7 @@ jobs:
         run: |
           mkdir -p site/py/denyut/skills
           for f in __init__.py behavior.py core.py models.py; do cp denyut/$f site/py/denyut/$f; done
-          for f in __init__.py notes.py reminders.py; do cp denyut/skills/$f site/py/denyut/skills/$f; done
+          for f in __init__.py memory.py notes.py reminders.py; do cp denyut/skills/$f site/py/denyut/skills/$f; done
           cp behavior.json LICENSE site/py/
       - uses: actions/upload-pages-artifact@v3
         with:

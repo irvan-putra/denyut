@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id), KEY = "denyut.web.v1";
-const FILES = ["denyut/__init__.py", "denyut/behavior.py", "denyut/core.py", "denyut/models.py", "denyut/skills/__init__.py", "denyut/skills/notes.py", "denyut/skills/reminders.py"];
+const FILES = ["denyut/__init__.py", "denyut/behavior.py", "denyut/core.py", "denyut/models.py", "denyut/skills/__init__.py", "denyut/skills/memory.py", "denyut/skills/notes.py", "denyut/skills/reminders.py"];
 let py = null, timer = null;
 function add(cls, txt) { const d = document.createElement("div"); d.className = "m " + cls; d.textContent = txt; $("log").appendChild(d); $("log").scrollTop = 1e9; }
 const store = () => JSON.parse(localStorage.getItem(KEY) || "{}");
