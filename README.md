@@ -148,6 +148,9 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
 
 - All of these keep the existing rules: accepted contacts only, explicit yes/no for consequential actions, no new account or cost without his approval.
 
+- [#28 Android checks: unit tests under a 100% coverage gate, lint and format](https://github.com/irvan-putra/denyut/issues/28)
+- [#39 Run the bot on senyap's client instead of deltachat2](https://github.com/irvan-putra/denyut/issues/39)
+
 ## Security notes
 
 - No secrets in the repo; the model API key is an environment variable.
