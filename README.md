@@ -150,6 +150,7 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
 
 - [#28 Android checks: unit tests under a 100% coverage gate, lint and format](https://github.com/irvan-putra/denyut/issues/28)
 - [#39 Run the bot on senyap's client instead of deltachat2](https://github.com/irvan-putra/denyut/issues/39)
+- [#40 Run the browser check before the push, not after](https://github.com/irvan-putra/denyut/issues/40)
 
 ## Security notes
 
