@@ -45,9 +45,12 @@ The signed Android test APK is published as a direct [GitHub release asset](http
 
 ## Run the DeltaChat bot
 
-Requires Python >= 3.11 (deltachat2 uses enum.StrEnum).
+Requires Python >= 3.11. The adapter runs on the Delta Chat client from
+[senyap](https://github.com/irvan-putra/senyap), the fork of chatmail/core
+this project follows, and needs a `deltachat-rpc-server` binary on PATH
+(senyap publishes the musl build as a release asset with a sha256).
 
-    pip install deltabot-cli
+    pip install "deltachat-rpc-client @ git+https://github.com/irvan-putra/senyap@9a505d8a70f951573f6bd6a51c9379f3bff40f7c#subdirectory=deltachat-rpc-client"
     python -m denyut.deltachat_bot init DCACCOUNT:https://nine.testrun.org/new
     python -m denyut.deltachat_bot config displayname "Denyut"
     python -m denyut.deltachat_bot link    # invite link / QR

@@ -1,3 +1,6 @@
+# The adapter runs on senyap's client (chatmail/core fork); pin the sha.
+deltachat-rpc-client @ git+https://github.com/irvan-putra/senyap@9a505d8a70f951573f6bd6a51c9379f3bff40f7c#subdirectory=deltachat-rpc-client
+# tools/ci-chat-test.py, the host-side CI driver, still speaks deltachat2.
 deltachat2[full]==2.58.0
 pytest==8.4.2
 coverage==7.10.6
