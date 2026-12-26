@@ -17,7 +17,7 @@ permissions:
 # is how a proof run cancelled the main run it was meant to sit beside.
 concurrency:
   group: coverage-device-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   coverage:
