@@ -99,6 +99,10 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
 
 - **Instinct product feedback.** The [AI product insights page](https://vanipy.com/kaji/ai-product-insights/) collects Irvan's feedback about AI assistants, including trust, continuity and user control.
 - **Late taps reopen the same conversation.** A tap on a page or reminder hours later should land in the original DeltaChat conversation with its context, even if the bot was idle or restarted. Tracked as [issue #1](https://github.com/irvan-putra/denyut/issues/1).
+- **Coverage from the browser run, and the memory skill the site could not load.** `tools/coverage.mjs`
+  boots the page the way the pages workflow builds it, talks to the assistant, saves a note and prints the
+  ranges V8 executed in `site/app.js` (15/25); the same run found that `denyut.skills.memory` was missing
+  from the copied core, so the published page could not boot. Tracked as [issue #41](https://github.com/irvan-putra/denyut/issues/41).
 - **A page as the assistant's richer face.** For lists, forms and choices that chat handles badly, the bot could send a small page (for example a Daya recipe) and take its actions back as messages. Tracked as [issue #2](https://github.com/irvan-putra/denyut/issues/2).
 - **A review page for a decision chat cannot settle.** One page per decision set, each option with its limits and non-goals, ticks kept on the person's own device and the review returned as text; the method is the [Kaji note](https://vanipy.com/kaji/human-review-pages/). Tracked as [issue #23](https://github.com/irvan-putra/denyut/issues/23).
 - **A way to make money (idea).** Affiliate commission when the assistant suggests a product and the user buys through its link. Channel3 sells this as an API, and there are free-to-join alternatives (Shopee Affiliate and Involve Asia look likelier for Indonesia). See [Shopping APIs that pay commission](https://vanipy.com/kaji/channel3-and-alternatives/). Not tested. It would need to be optional, clearly labelled as paid, and fit a local model with no cloud fallback. Tracked as [issue #3](https://github.com/irvan-putra/denyut/issues/3).
