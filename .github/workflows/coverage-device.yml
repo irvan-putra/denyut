@@ -5,9 +5,13 @@
 # job runs each androidTest class in its own instrument session with JaCoCo on, pulls the .ec
 # files, and builds :app:mergedCoverageReport over the unit tests' coverage plus theirs.
 #
-# Manual trigger only. No secrets beyond the model fetch's HF_TOKEN, contents: read.
+# Runs on every push to main as well as by hand: the four-measure gate lives in this job, so the
+# run that lowers coverage has to be the run that says so. No secrets beyond the model fetch's
+# HF_TOKEN, contents: read.
 name: coverage-device
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
