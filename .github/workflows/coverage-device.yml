@@ -111,12 +111,14 @@ jobs:
       # missed exactly one method - MainActivity's posted notices answer, 6 instructions - that run
       # 50742541163 had covered, on the same app code. This step prints the evidence needed to settle
       # it next time: how many unit tests actually ran, and what the unit-only report says about that
-      # class, so a dropped test cannot look like a dropped probe.
+      # class, so a dropped test cannot look like a dropped probe. The unit-only report is built by
+      # device-coverage.sh in this job; a run that cannot find it fails here instead of reporting a
+      # comparison against nothing.
       - name: Unit tests and the notices class, for the next time this flips
         if: always()
         run: |
           python3 - <<'DIAG'
-          import glob, xml.etree.ElementTree as ET
+          import glob, sys, xml.etree.ElementTree as ET
           total = failed = 0
           for path in glob.glob("android/app/build/test-results/testDebugUnitTest/*.xml"):
               root = ET.parse(path).getroot()
@@ -127,7 +129,11 @@ jobs:
           try:
               root = ET.parse(unit).getroot()
           except Exception as missing:
+              # A diagnostic that cannot read its own subject must not pass quietly: without this
+              # report the unit half of the comparison is missing and the numbers above say
+              # nothing about what the device added.
               print(f"no unit-only report: {missing}")
+              sys.exit(1)
           else:
               for cls in root.iter("class"):
                   if cls.get("name", "").endswith("MainActivity"):

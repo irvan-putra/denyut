@@ -67,7 +67,10 @@ for cls in PythonBridgeTest LitertEngineTest ModelLoadTest LocalModelImportTest;
   ls -l "app/build/device-coverage/$cls.ec" || true
 done
 
-./gradlew --no-daemon :app:mergedCoverageReport || exit 1
+# Both reports from the same run: the merged one the gate reads, and the unit-only one the
+# diagnostics read beside it. Without the second, the unit half of the comparison has nothing
+# to compare and the run cannot say what the device added.
+./gradlew --no-daemon :app:jacocoTestReport :app:mergedCoverageReport || exit 1
 
 if [ -n "$failed" ]; then
   echo "instrumented classes failed:$failed" >&2
