@@ -15,5 +15,7 @@ cd "$(dirname "$0")/../android"
 ./gradlew --no-daemon :app:lintDebug
 ./gradlew --no-daemon :app:assembleDebug
 
-# The coverage gate is the one line that is not on yet: the suite has to reach 100% first.
+# The gate is the ratchet over the merged report, which needs the emulator: it runs in
+# coverage-device on every push. A unit-only run here cannot meet it, because the bridge, the
+# engine and the model wrappers' success path only exist on a device.
 python3 ../android/tools/coverage-summary.py app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv

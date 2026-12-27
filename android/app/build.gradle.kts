@@ -214,24 +214,3 @@ tasks.register<JacocoReport>("jacocoTestReport") {
         csv.required.set(true)
     }
 }
-
-tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
-    dependsOn("testDebugUnitTest")
-    classDirectories.setFrom(appClasses(project))
-    sourceDirectories.setFrom(files("src/main/java"))
-    executionData.setFrom(execData(project))
-    violationRules {
-        rule {
-            limit {
-                counter = "LINE"
-                value = "COVEREDRATIO"
-                minimum = "1.0".toBigDecimal()
-            }
-            limit {
-                counter = "BRANCH"
-                value = "COVEREDRATIO"
-                minimum = "1.0".toBigDecimal()
-            }
-        }
-    }
-}
