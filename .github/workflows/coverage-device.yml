@@ -27,6 +27,12 @@ jobs:
   coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # This job writes this run's coverage point into coverage-history.json and pushes it.
+    permissions:
+      contents: write
+    concurrency:
+      group: coverage-record-${{ github.repository }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -146,6 +152,39 @@ jobs:
       - name: Coverage ratchet
         if: always()
         run: python3 android/tools/coverage-ratchet.py
+      # The figure the ratchet graded, recorded where the chart can read it: the same merged
+      # report the ratchet reads, so the point is the gated number and not a second opinion.
+      # always(): a red run's figure is a measurement, not a verdict (Irvan, 28 December 2026).
+      # The -device suffix keeps this apart from the point code-checks records in the same file.
+      # Not on pull_request: nothing to push to from a PR head.
+      - name: Record this run's coverage in the repository
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          REPORT=android/app/build/reports/jacoco/mergedCoverageReport/mergedCoverageReport.xml
+          test -f "$REPORT" || { echo "no merged jacoco report found, so nothing was recorded"; exit 0; }
+          python3 tools/coverage_point.py --jacoco "$REPORT" --run-id "${GITHUB_RUN_ID}-device"
+          git config user.name irvan-putra
+          git config user.email irvan.putra@gmail.com
+          git add coverage-history.json
+          if git diff --cached --quiet; then echo "this run is already recorded"; exit 0; fi
+          git commit -q -m "chore: record this run's device coverage"
+          if git push -q; then echo pushed; exit 0; fi
+          attempt=1
+          while [ "$attempt" -le 5 ]; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            python3 tools/coverage_point.py --jacoco "$REPORT" --run-id "${GITHUB_RUN_ID}-device"
+            git config user.name irvan-putra
+            git config user.email irvan.putra@gmail.com
+            git add coverage-history.json
+            if git diff --cached --quiet; then echo "this run is already recorded"; exit 0; fi
+            git commit -q -m "chore: record this run's device coverage"
+            if git push -q; then echo "pushed on attempt ${attempt}"; exit 0; fi
+            echo "attempt ${attempt} was rejected, retrying onto the new head"
+            attempt=$((attempt + 1))
+          done
+          echo "::error::the coverage record could not be pushed after 5 attempts"
+          exit 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
