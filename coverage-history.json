@@ -180,6 +180,22 @@
    "lines": 100.0,
    "lines_covered": 1136,
    "lines_total": 1136
+  },
+  {
+   "run_id": "52283939148-device",
+   "run_at": "2026-12-28T11:25:01Z",
+   "statements": 99.84,
+   "statements_covered": 3214,
+   "statements_total": 3219,
+   "branches": 99.68,
+   "branches_covered": 311,
+   "branches_total": 312,
+   "functions": 100.0,
+   "functions_covered": 135,
+   "functions_total": 135,
+   "lines": 100.0,
+   "lines_covered": 748,
+   "lines_total": 748
   }
  ]
 }
