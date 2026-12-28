@@ -57,8 +57,8 @@ jobs:
       - name: Debug APK
         timeout-minutes: 25
         run: cd android && ./gradlew --no-daemon :app:assembleDebug
-      # The gate is the ratchet over the merged report in coverage-device, on every push: lines,
-      # branches, statements and functions at 100%. It cannot live in this job, because a
+      # The gate is a fixed 100 over the merged report in coverage-device, on every push: lines,
+      # branches, statements and functions, nothing excluded and no baseline. It cannot live in this job, because a
       # unit-only run cannot reach the bridge, the engine or the model wrappers' success path -
       # those exist only on a device. These next steps print the per-class numbers a failing gate
       # points at, so the failure names the file instead of only the ratio.

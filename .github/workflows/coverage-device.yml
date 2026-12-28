@@ -108,11 +108,10 @@ jobs:
           echo "ModelFile, line by line:"
           python3 android/tools/coverage-missed.py \
             android/app/build/reports/jacoco/mergedCoverageReport/mergedCoverageReport.xml ModelFile.java
-      # The gate: a ratchet, not a fixed number. Every source file's covered lines are recorded in
-      # android/tools/coverage-baseline.json, and a run fails when any file drops below its record,
-      # sits at zero, or when the report rises and the record does not follow. The end state is
-      # still 100% lines and branches with nothing excluded; the ratchet is what keeps it from
-      # going backwards on the way there. See android/tools/coverage-ratchet.py for why.
+      # The gate: a fixed 100 on instructions, branches, functions and lines, over every source
+      # file in the merged report, with nothing excluded and no baseline to sit on. Irvan, 28
+      # December 2026: "no rachet please". It is red until the figures close, and when it fails it
+      # names each file that is short and by how much. See android/tools/coverage-gate.py.
       # A measurement that flips between runs of the same code is not a measurement. Run 50743467833
       # missed exactly one method - MainActivity's posted notices answer, 6 instructions - that run
       # 50742541163 had covered, on the same app code. This step prints the evidence needed to settle
@@ -149,11 +148,11 @@ jobs:
                               print(f"unit-only {m.get('name')}: {counts.get('METHOD')}")
           DIAG
 
-      - name: Coverage ratchet
+      - name: Coverage gate
         if: always()
-        run: python3 android/tools/coverage-ratchet.py
-      # The figure the ratchet graded, recorded where the chart can read it: the same merged
-      # report the ratchet reads, so the point is the gated number and not a second opinion.
+        run: python3 android/tools/coverage-gate.py
+      # The figure the gate graded, recorded where the chart can read it: the same merged report
+      # the gate reads, so the point is the gated number and not a second opinion.
       # always(): a red run's figure is a measurement, not a verdict (Irvan, 28 December 2026).
       # The -device suffix keeps this apart from the point code-checks records in the same file.
       # Not on pull_request: nothing to push to from a PR head.

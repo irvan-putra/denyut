@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../android"
 ./gradlew --no-daemon :app:lintDebug
 ./gradlew --no-daemon :app:assembleDebug
 
-# The gate is the ratchet over the merged report, which needs the emulator: it runs in
+# The gate is a flat 100 over the merged report, which needs the emulator: it runs in
 # coverage-device on every push. A unit-only run here cannot meet it, because the bridge, the
 # engine and the model wrappers' success path only exist on a device.
 python3 ../android/tools/coverage-summary.py app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.csv
