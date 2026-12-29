@@ -155,6 +155,7 @@ Ideas from the [It review](https://vanipy.com/kaji/it/) (a pattern study of a so
 - [#28 Android checks: unit tests under a 100% coverage gate, lint and format](https://github.com/irvan-putra/denyut/issues/28)
 - [#39 Run the bot on senyap's client instead of deltachat2](https://github.com/irvan-putra/denyut/issues/39)
 - [#40 Run the browser check before the push, not after](https://github.com/irvan-putra/denyut/issues/40)
+- **The three questions before a skill is automated (idea).** Every new skill automates part of what the person did by hand, so [Yoga's three questions](https://vanipy.com/kaji/ai-subset-software-engineering/) are the test a skill has to pass: should this be automated at all, can it run reliably and controllably, and is the person better off with it. Nothing built. Tracked as [issue #44](https://github.com/irvan-putra/denyut/issues/44).
 
 ## Security notes
 
