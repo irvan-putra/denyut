@@ -44,7 +44,7 @@ def parse_jacoco(xml):
     out = {}
     for kind, name in (("INSTRUCTION", "statements"), ("BRANCH", "branches"),
                        ("METHOD", "functions"), ("LINE", "lines")):
-        found = re.findall(r'<counter type="%s" missed="(\d+)" covered="(\d+)"/>' % kind, xml)
+        found = re.findall(rf'<counter type="{kind}" missed="(\d+)" covered="(\d+)"/>', xml)
         if not found:
             continue
         missed, covered = int(found[-1][0]), int(found[-1][1])
@@ -56,7 +56,7 @@ def parse_jacoco(xml):
 
 def parse_lcov(text):
     def last(key):
-        found = re.findall(r"^%s:(\d+)$" % key, text, re.M)
+        found = re.findall(rf"^{key}:(\d+)$", text, re.M)
         return int(found[-1]) if found else None
     out = {}
     for name, hit_key, total_key in (("lines", "LH", "LF"), ("branches", "BRH", "BRF"),
@@ -172,7 +172,7 @@ def main(argv=None):
         return 2
     attempt = os.environ.get("GITHUB_RUN_ATTEMPT")
     if attempt and attempt != "1":
-        run_id = "%s.%s" % (run_id, attempt)
+        run_id = f"{run_id}.{attempt}"
     now = args.now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     doc = load(args.history)
@@ -180,8 +180,8 @@ def main(argv=None):
     with open(args.history, "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
         f.write("\n")
-    print("coverage_point: %s run %s (%s lines)" % ("recorded" if added else "already recorded",
-                                                    run_id, counts.get("lines")))
+    state = "recorded" if added else "already recorded"
+    print(f"coverage_point: {state} run {run_id} ({counts.get('lines')} lines)")
     return 0
 
 
