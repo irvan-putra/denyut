@@ -132,6 +132,72 @@ public class LocalModelWorkTest {
   }
 
   @Test
+  public void anImportWithNoRoomForTheFileAndItsHeadroomStopsBeforeFetching() {
+    // The expected size is the only thing that decides the space check, so a test can ask for a
+    // model larger than any disk: the import has to stop with its own answer rather than start
+    // writing a file that cannot fit.
+    LocalModelWork.useForTest(true, worker(), Long.MAX_VALUE / 2);
+    Uri anything = Uri.parse("content://com.vanipy.denyut.test/no-room");
+    shadowOf(app().getContentResolver()).registerInputStream(anything, null);
+
+    LocalModelWork.importSelected(app(), anything);
+    awaitIdle();
+
+    assertTrue(
+        "a disk with no room is a stated failure: " + LocalModelWork.status(),
+        LocalModelWork.status()
+            .contains("Not enough free space for import plus 256 MiB headroom."));
+    assertFalse("the import has stopped", LocalModelWork.importing());
+  }
+
+  @Test
+  public void anAbandonedPartialImportIsRemovedBeforeTheNextOne() throws Exception {
+    LocalModelWork.useForTest(true, worker(), 3L);
+    File dir = new File(app().getFilesDir(), "local-model");
+    assertTrue("the model directory could not be made", dir.isDirectory() || dir.mkdirs());
+    File stale = new File(dir, "model-import-abandoned.part");
+    FileOutputStream out = new FileOutputStream(stale);
+    out.write(1);
+    out.close();
+
+    Uri three = Uri.parse("content://com.vanipy.denyut.test/three-bytes");
+    shadowOf(app().getContentResolver())
+        .registerInputStream(three, new ByteArrayInputStream(new byte[] {1, 2, 3}));
+
+    LocalModelWork.importSelected(app(), three);
+    awaitIdle();
+
+    assertFalse("an abandoned partial import was left on disk", stale.exists());
+  }
+
+  @Test
+  public void anImportCancelledWhileItRunsKeepsThePreviousFile() {
+    LocalModelWork.useForTest(true, worker(), 3L);
+    Uri slow = Uri.parse("content://com.vanipy.denyut.test/slow");
+    // The stream asks for the import to stop as it is read, which is the only way the cancel guard
+    // inside the progress callback is reached: on a device a person presses Cancel mid-import.
+    InputStream trickle =
+        new InputStream() {
+          private int sent;
+
+          @Override
+          public int read() {
+            if (sent++ == 0) LocalModelWork.cancel();
+            return sent > 3 ? -1 : 7;
+          }
+        };
+    shadowOf(app().getContentResolver()).registerInputStream(slow, trickle);
+
+    LocalModelWork.importSelected(app(), slow);
+    awaitIdle();
+
+    assertTrue(
+        "a cancelled import is reported as cancelled: " + LocalModelWork.status(),
+        LocalModelWork.status().contains("Import cancelled; previous file kept."));
+    assertFalse("the import has stopped", LocalModelWork.importing());
+  }
+
+  @Test
   public void unloadRunsAndLeavesTheImportedFileOnDisk() {
     LocalModelWork.useForTest(true, worker(), null);
     LocalModelWork.unload();
