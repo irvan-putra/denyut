@@ -212,6 +212,22 @@
    "lines": 100.0,
    "lines_covered": 748,
    "lines_total": 748
+  },
+  {
+   "run_id": "52436303149-device",
+   "run_at": "2026-12-29T02:57:45Z",
+   "statements": 99.84,
+   "statements_covered": 3214,
+   "statements_total": 3219,
+   "branches": 99.68,
+   "branches_covered": 311,
+   "branches_total": 312,
+   "functions": 100.0,
+   "functions_covered": 135,
+   "functions_total": 135,
+   "lines": 100.0,
+   "lines_covered": 748,
+   "lines_total": 748
   }
  ]
 }
