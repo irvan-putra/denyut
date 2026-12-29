@@ -125,10 +125,23 @@ jobs:
           python3 - <<'DIAG'
           import glob, sys, xml.etree.ElementTree as ET
           total = failed = 0
+          shown = 0
           for path in glob.glob("android/app/build/test-results/testDebugUnitTest/*.xml"):
               root = ET.parse(path).getroot()
               total += int(root.get("tests") or 0)
               failed += int(root.get("failures") or 0) + int(root.get("errors") or 0)
+              # The console prints an exception's class chain and not its message, so a failure
+              # inside the test JVM arrives as "AssertionError at ... Caused by: IOException"
+              # with nothing that says why (29 December 2026: 128 failures that were all the
+              # same unexplained fetch). The first one's own words are printed here.
+              for case in root.iter("testcase"):
+                  for f in list(case.findall("failure")) + list(case.findall("error")):
+                      if shown >= 1:
+                          continue
+                      shown += 1
+                      print(f"first failure: {case.get('classname')}.{case.get('name')}")
+                      print(f"  message: {f.get('message')}")
+                      print("\n".join("  " + l for l in (f.text or "").splitlines()[:12]))
           print(f"unit tests: {total} run, {failed} failed")
           unit = "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
           try:
@@ -147,6 +160,16 @@ jobs:
                               counts = {c.get("type"): (c.get("missed"), c.get("covered")) for c in m}
                               print(f"unit-only {m.get('name')}: {counts.get('METHOD')}")
           DIAG
+      # The same evidence, kept rather than printed: the console keeps only the class chain of a
+      # JVM failure, and the XML keeps the message, the stack and the properties the test ran
+      # with. Three days is enough for a run that is being read.
+      - name: Upload the unit test results, so a JVM failure says what it was
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: android/app/build/test-results/testDebugUnitTest/
+          retention-days: 3
 
       - name: Coverage gate
         if: always()
