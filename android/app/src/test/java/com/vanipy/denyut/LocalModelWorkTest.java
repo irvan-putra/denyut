@@ -182,7 +182,7 @@ public class LocalModelWorkTest {
 
           @Override
           public int read() {
-            if (sent++ == 0) LocalModelWork.cancel();
+            if (sent++ == 0) LocalModelWork.cancelImport();
             return sent > 3 ? -1 : 7;
           }
         };
