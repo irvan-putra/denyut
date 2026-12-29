@@ -20,6 +20,7 @@ Run id and time come from GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT when the script
 runs in Actions; outside Actions they come from --run-id and --now, so a local
 run can be recorded honestly instead of pretending to be a workflow.
 """
+
 import argparse
 import datetime
 import json
@@ -41,9 +42,15 @@ def parse_jacoco(xml):
     (Irvan, app chat 2026-12-26 19:16).
     """
     out = {}
-    for kind, name in (("INSTRUCTION", "statements"), ("BRANCH", "branches"),
-                       ("METHOD", "functions"), ("LINE", "lines")):
-        found = re.findall(r'<counter type="%s" missed="(\d+)" covered="(\d+)"/>' % kind, xml)
+    for kind, name in (
+        ("INSTRUCTION", "statements"),
+        ("BRANCH", "branches"),
+        ("METHOD", "functions"),
+        ("LINE", "lines"),
+    ):
+        found = re.findall(
+            rf'<counter type="{kind}" missed="(\d+)" covered="(\d+)"/>', xml
+        )
         if not found:
             continue
         missed, covered = int(found[-1][0]), int(found[-1][1])
@@ -55,11 +62,15 @@ def parse_jacoco(xml):
 
 def parse_lcov(text):
     def last(key):
-        found = re.findall(r"^%s:(\d+)$" % key, text, re.M)
+        found = re.findall(rf"^{key}:(\d+)$", text, re.M)
         return int(found[-1]) if found else None
+
     out = {}
-    for name, hit_key, total_key in (("lines", "LH", "LF"), ("branches", "BRH", "BRF"),
-                                     ("functions", "FNH", "FNF")):
+    for name, hit_key, total_key in (
+        ("lines", "LH", "LF"),
+        ("branches", "BRH", "BRF"),
+        ("functions", "FNH", "FNF"),
+    ):
         hit, total = last(hit_key), last(total_key)
         if hit is not None and total:
             out[name], out[name + "_total"] = hit, total
@@ -74,7 +85,9 @@ def parse_istanbul(doc):
     out = {}
     for name in ("statements", "branches", "functions", "lines"):
         block = total.get(name) or {}
-        if isinstance(block.get("covered"), int) and isinstance(block.get("total"), int):
+        if isinstance(block.get("covered"), int) and isinstance(
+            block.get("total"), int
+        ):
             out[name], out[name + "_total"] = block["covered"], block["total"]
     return _with_percentages(out)
 
@@ -84,7 +97,9 @@ def _with_percentages(counts):
     out = {}
     for name in ("statements", "branches", "functions", "lines"):
         covered, total = counts.get(name), counts.get(name + "_total")
-        out[name] = round(100.0 * covered / total, 2) if covered is not None and total else None
+        out[name] = (
+            round(100.0 * covered / total, 2) if covered is not None and total else None
+        )
         if covered is not None and total:
             out[name + "_covered"], out[name + "_total"] = covered, total
     return out
@@ -131,11 +146,16 @@ def through_prettier(path):
             timeout=180,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        print(f"record: prettier unavailable ({exc}); keeping the plain form", file=sys.stderr)
+        print(
+            f"record: prettier unavailable ({exc}); keeping the plain form",
+            file=sys.stderr,
+        )
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="record this run's coverage in this repository")
+    ap = argparse.ArgumentParser(
+        description="record this run's coverage in this repository"
+    )
     ap.add_argument("--jacoco")
     ap.add_argument("--lcov")
     ap.add_argument("--istanbul")
@@ -152,21 +172,32 @@ def main(argv=None):
     elif args.istanbul:
         counts = parse_istanbul(json.load(open(args.istanbul, encoding="utf-8")))
     else:
-        print("coverage_point: name one of --jacoco, --lcov or --istanbul", file=sys.stderr)
+        print(
+            "coverage_point: name one of --jacoco, --lcov or --istanbul",
+            file=sys.stderr,
+        )
         return 2
     if not counts or all(v is None for k, v in counts.items() if "_" not in k):
-        print("coverage_point: no counters found, so nothing was recorded", file=sys.stderr)
+        print(
+            "coverage_point: no counters found, so nothing was recorded",
+            file=sys.stderr,
+        )
         return 1
 
     run_id = args.run_id
     if not run_id:
-        print("coverage_point: no run id (set GITHUB_RUN_ID or --run-id), so a re-run "
-              "could not be told from the first run", file=sys.stderr)
+        print(
+            "coverage_point: no run id (set GITHUB_RUN_ID or --run-id), so a re-run "
+            "could not be told from the first run",
+            file=sys.stderr,
+        )
         return 2
     attempt = os.environ.get("GITHUB_RUN_ATTEMPT")
     if attempt and attempt != "1":
-        run_id = "%s.%s" % (run_id, attempt)
-    now = args.now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        run_id = f"{run_id}.{attempt}"
+    now = args.now or datetime.datetime.now(datetime.timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
 
     doc = load(args.history)
     added = append(doc, dict(run_id=run_id, run_at=now, **counts))
@@ -174,8 +205,10 @@ def main(argv=None):
         json.dump(doc, f, indent=1)
         f.write("\n")
         through_prettier(args.history)
-    print("coverage_point: %s run %s (%s lines)" % ("recorded" if added else "already recorded",
-                                                    run_id, counts.get("lines")))
+    print(
+        f"coverage_point: {'recorded' if added else 'already recorded'} "
+        f"run {run_id} ({counts.get('lines')} lines)"
+    )
     return 0
 
 
