@@ -120,14 +120,18 @@ public class LocalModelWorkTest {
   public void anImportFromAProviderThatHandsBackNothingSaysItFailed() throws Exception {
     LocalModelWork.useForTest(true, worker(), 3L);
     Uri empty = Uri.parse("content://com.vanipy.denyut.test/hands-back-nothing");
-    shadowOf(app().getContentResolver()).registerInputStream(empty, null);
+    // Not registerInputStream(empty, null): a shadow resolver treats a null registration as no
+    // registration and throws FileNotFoundException, so the import failed on the catch below and
+    // the null check itself was never run - the test passed over the arm it was named for.
+    LocalModelWork.useStreamForTest(uri -> null);
 
     LocalModelWork.importSelected(app(), empty);
     awaitIdle();
 
+    // Only this arm writes this sentence; the catch below says "Check file and space".
     assertTrue(
-        "a null stream is a failed import, not a crash: " + LocalModelWork.status(),
-        LocalModelWork.status().contains("Import failed; previous file kept."));
+        "a null stream is its own answer, not a crash: " + LocalModelWork.status(),
+        LocalModelWork.status().contains("the provider returned no file"));
     assertFalse("the import has stopped", LocalModelWork.importing());
   }
 

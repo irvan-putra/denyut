@@ -24,6 +24,7 @@ public final class LocalModelWork {
   private static volatile ExecutorService worker = REAL_WORKER;
   private static volatile Boolean activationForTest;
   private static volatile Long expectedBytesForTest;
+  private static volatile StreamForTest streamForTest;
   private static final AtomicBoolean CANCEL = new AtomicBoolean();
   private static volatile boolean busy;
   private static volatile boolean importing;
@@ -36,6 +37,29 @@ public final class LocalModelWork {
     activationForTest = activationAllowed;
     expectedBytesForTest = expectedBytes;
     worker = replacement == null ? REAL_WORKER : replacement;
+    streamForTest = null;
+  }
+
+  /**
+   * A test's own source for the chosen file. It exists because the arm this guards - a provider
+   * that hands back no stream at all - cannot be reached through a resolver: a shadow resolver
+   * throws FileNotFoundException for a null registration rather than returning null, so the test
+   * named for that arm was passing on the arm below it and the check itself was never run.
+   */
+  interface StreamForTest {
+    InputStream open(Uri uri) throws IOException;
+  }
+
+  static void useStreamForTest(StreamForTest replacement) {
+    streamForTest = replacement;
+  }
+
+  /** The chosen file, from the real resolver or from a test's own source. */
+  private static InputStream open(Context c, Uri uri) throws IOException {
+    StreamForTest replacement = streamForTest;
+    return replacement == null
+        ? c.getContentResolver().openInputStream(uri)
+        : replacement.open(uri);
   }
 
   /** The size an import is measured against: the real model unless a test says otherwise. */
@@ -101,11 +125,17 @@ public final class LocalModelWork {
               return;
             }
             // A provider that hands back nothing is a real answer from the resolver, and the
-            // test registers exactly that (anImportFromAProviderThatHandsBackNothingSaysItFailed),
-            // so the guard is covered rather than excused. The import still ends with the same
-            // "Import failed" answer as every other failure.
-            try (InputStream in = app.getContentResolver().openInputStream(uri)) {
-              if (in == null) throw new IOException("The provider returned no stream");
+            // test drives exactly that through useStreamForTest
+            // (anImportFromAProviderThatHandsBackNothingSaysItFailed), so the guard is covered
+            // rather than excused.
+            try (InputStream in = open(app, uri)) {
+              if (in == null) {
+                // Its own answer, not the catch's: a provider that hands back nothing is a
+                // different failure from a read that broke, and a test can only tell them apart
+                // if the two say different things.
+                detail = "Import failed; the provider returned no file. Previous file kept.";
+                return;
+              }
               ModelFile.importSelected(
                   in,
                   target,
