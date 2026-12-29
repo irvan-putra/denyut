@@ -128,7 +128,11 @@ public final class LocalModelWork {
             // test drives exactly that through useStreamForTest
             // (anImportFromAProviderThatHandsBackNothingSaysItFailed), so the guard is covered
             // rather than excused.
-            try (InputStream in = open(app, uri)) {
+            // Explicit close rather than try-with-resources: the resource form puts a synthetic
+            // null check and close on the closing brace, and that branch cannot be covered by any
+            // test, which leaves the gate red on code no test can reach (29 December 2026).
+            InputStream in = open(app, uri);
+            try {
               if (in == null) {
                 // Its own answer, not the catch's: a provider that hands back nothing is a
                 // different failure from a read that broke, and a test can only tell them apart
@@ -146,6 +150,8 @@ public final class LocalModelWork {
                             + (bytes * 100 / expectedBytes())
                             + "% (hash checked before install)";
                   });
+            } finally {
+              if (in != null) in.close();
             }
             detail = "Imported and verified. Tap Load to activate locally.";
           } catch (Exception failure) {
