@@ -99,7 +99,13 @@ def _with_percentages(counts):
     for name in ("statements", "branches", "functions", "lines"):
         covered, total = counts.get(name), counts.get(name + "_total")
         out[name] = (
-            (100.0 if covered >= total else math.floor(10000.0 * covered / total) / 100.0) if covered is not None and total else None
+            (
+                100.0
+                if covered >= total
+                else math.floor(10000.0 * covered / total) / 100.0
+            )
+            if covered is not None and total
+            else None
         )
         if covered is not None and total:
             out[name + "_covered"], out[name + "_total"] = covered, total
