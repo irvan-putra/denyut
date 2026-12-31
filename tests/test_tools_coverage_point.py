@@ -277,3 +277,26 @@ def test_the_file_runs_as_a_script(tmp_path, monkeypatch):
     else:
         raise AssertionError("the script did not exit")
     assert json.loads(history.read_text(encoding="utf-8"))["points"][0]["run_id"] == "5"
+
+
+def test_a_point_with_the_same_measurement_is_refused_whatever_its_run():
+    """The keying change: a record commit started the next run, whose new run id made a new point,
+    whose commit started another run. A point is refused by what it measured - the commit, the tree
+    and the figures - not by its run id, so the chain cannot form."""
+    doc = {"started": "2026-12-26", "points": []}
+    first = {
+        "run_id": "1",
+        "run_at": "2026-12-27T00:00:00Z",
+        "commit": "abc",
+        "tree": "def",
+        "statements": 100.0,
+        "branches": 100.0,
+        "functions": 100.0,
+        "lines": 100.0,
+    }
+    assert cp.append(doc, first)[0] is True
+    again = dict(first, run_id="2", run_at="2026-12-28T00:00:00Z")
+    added, why = cp.append(doc, again)
+    assert added is False
+    assert "already recorded" in why
+    assert len(doc["points"]) == 1
