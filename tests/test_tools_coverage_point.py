@@ -111,11 +111,15 @@ def test_a_history_without_its_own_fields_gets_them(tmp_path):
 
 
 def test_a_point_is_appended_in_time_order_and_a_rerun_is_refused():
+    # append() returns (added, why not) since the keying change: a point is refused by what it
+    # measured, not by its run id, and the caller prints the reason.
     doc = {"started": "2026-12-26", "points": []}
-    assert cp.append(doc, {"run_id": "2", "run_at": "2026-12-27T00:00:00Z"}) is True
-    assert cp.append(doc, {"run_id": "1", "run_at": "2026-12-26T00:00:00Z"}) is True
+    assert cp.append(doc, {"run_id": "2", "run_at": "2026-12-27T00:00:00Z"})[0] is True
+    assert cp.append(doc, {"run_id": "1", "run_at": "2026-12-26T00:00:00Z"})[0] is True
     assert [p["run_id"] for p in doc["points"]] == ["1", "2"]
-    assert cp.append(doc, {"run_id": 1, "run_at": "2026-12-28T00:00:00Z"}) is False
+    added, why = cp.append(doc, {"run_id": 1, "run_at": "2026-12-28T00:00:00Z"})
+    assert added is False
+    assert "already recorded" in why
 
 
 def test_the_formatter_runs_when_it_can(monkeypatch, tmp_path):
