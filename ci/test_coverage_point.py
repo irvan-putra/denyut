@@ -71,9 +71,36 @@ class History(unittest.TestCase):
     def test_one_point_per_run(self):
         doc = cpt.load(self.history)
         point = {"run_id": "1", "run_at": "2026-12-26T00:00:00Z", "lines": 100.0}
-        self.assertTrue(cpt.append(doc, dict(point)))
-        self.assertFalse(cpt.append(doc, dict(point)))
+        added, why = cpt.append(doc, dict(point))
+        self.assertTrue(added, why)
+        added, why = cpt.append(doc, dict(point))
+        self.assertFalse(added)
+        self.assertIn("run", why)
         self.assertEqual(len(doc["points"]), 1)
+
+    def test_a_second_run_that_measured_the_same_tree_writes_nothing(self):
+        # The loop this guards against: a record commit starts the next run, whose new run id
+        # made a new point, whose commit started another run. A run id alone no longer buys a
+        # point when the tree and the figures are the ones already recorded.
+        doc = cpt.load(self.history)
+        first = {"run_id": "1", "run_at": "2026-12-26T00:00:00Z", "lines": 100.0,
+                 "commit": "c1", "tree": "t1"}
+        added, why = cpt.append(doc, dict(first))
+        self.assertTrue(added, why)
+        second = dict(first, run_id="2", run_at="2026-12-26T01:00:00Z")
+        added, why = cpt.append(doc, second)
+        self.assertFalse(added)
+        self.assertIn("figures", why)
+        self.assertEqual(len(doc["points"]), 1)
+
+    def test_a_different_tree_with_the_same_figures_is_recorded(self):
+        doc = cpt.load(self.history)
+        first = {"run_id": "1", "run_at": "2026-12-26T00:00:00Z", "lines": 100.0,
+                 "commit": "c1", "tree": "t1"}
+        cpt.append(doc, dict(first))
+        added, why = cpt.append(doc, dict(first, run_id="2", tree="t2"))
+        self.assertTrue(added, why)
+        self.assertEqual(len(doc["points"]), 2)
 
     def test_points_are_ordered_by_time(self):
         doc = cpt.load(self.history)
