@@ -133,15 +133,24 @@ def measured(point):
     return (
         str(point.get("commit") or ""),
         str(point.get("tree") or ""),
-        tuple(point.get(measure) for measure in ("statements", "branches", "functions", "lines")),
+        tuple(
+            point.get(measure)
+            for measure in ("statements", "branches", "functions", "lines")
+        ),
     )
 
 
 def head_tree():
     """The tree of the commit being measured, or None outside a git checkout."""
     try:
-        done = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT,
-                              capture_output=True, text=True, check=True, timeout=30)
+        done = subprocess.run(
+            ["git", "rev-parse", "HEAD^{tree}"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=30,
+        )
     except (OSError, subprocess.SubprocessError):
         return None
     return done.stdout.strip() or None
@@ -198,9 +207,16 @@ def main(argv=None):
     ap.add_argument("--istanbul")
     ap.add_argument("--history", default=DEFAULT)
     ap.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID"))
-    ap.add_argument("--commit", default=None, help="the commit this measurement belongs to "
-                    "(default: GITHUB_SHA)")
-    ap.add_argument("--tree", default=None, help="the tree it read (default: git rev-parse HEAD^{tree})")
+    ap.add_argument(
+        "--commit",
+        default=None,
+        help="the commit this measurement belongs to (default: GITHUB_SHA)",
+    )
+    ap.add_argument(
+        "--tree",
+        default=None,
+        help="the tree it read (default: git rev-parse HEAD^{tree})",
+    )
     ap.add_argument("--now", default=None)
     args = ap.parse_args(argv)
 
