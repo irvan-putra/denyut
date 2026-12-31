@@ -191,6 +191,23 @@ Denyut's own code is MIT (see LICENSE). The bundled DeltaChat core stays MPL-2.0
 - [Existing Delta Chat LLM bots and design options](docs/design-review-existing-work-and-options.md) - excerpt-based leads only (repos not read directly), four decision cards with Central Logs not proposed, and unchanged open gaps; no code, dependency, model or account change.
 - [Always-on bot patterns mapped to Denyut](docs/research/always-on-bot-patterns.md) - what a public talk's ideas (memory files, daily log, dreaming, wake-ups, permissions) mean for Denyut; offline memory commands built, dreaming and event wake-ups not built, no new account, service or cost.
 
+## What is built
+
+- The assistant core: message routing, commands, skills and a model fallback, in `denyut/core.py`, behind one `Assistant` class the transport does not reach into.
+- Every behaviour in plain files: `behavior.json` for persona, model and skills, `denyut/skills/` for what it can do. No hidden prompts.
+- One channel so far: a DeltaChat bot on its own chatmail account, reachable only through its invite QR code.
+- An approval boundary: a skill asks yes or no before it does anything consequential.
+- An Android wrapper, and the checks around the code: a unit and device coverage gate, a browser check and the formatting and lint run.
+
+## What is open
+
+- How it answers: late taps reopening a conversation (#1), quoting the message a reply answers (#13), pointing at a message instead of describing it (#14), explaining until clear (#15), a stable refusal code with a vocabulary file beside it (#25), a step cap and a done-check before it takes more than one step (#20), a factory-shaped behaviour tree (#17).
+- What it remembers and what it asks: a memory layer with a verbatim ledger (#11), noticing a fact it does not hold and asking once (#45), on-device adapters that adapt to their owner (#29), the Buffett prompt toolkit as a skill (#12).
+- Money, consent and the vault: a budget the person sets (#19), asking what a thing is worth before doing it (#46), payments through an agentic payment rail (#4), a way to make money (#3), a vault readable outside the app (#30), Troupe's written consent policy and per-device pairing (#33).
+- The phone and the senses: eyes and ears (#18), controlling the phone (#35), on-device dictation (#24), local image redaction before sharing (#8), gating agent shell commands (#9), Denyut-run agent watches (#10), a reminder pill (#6).
+- Where it runs and what it is not: a session that outlives the client (#31), a review page for a decision it cannot settle in chat (#23), a shared workspace you host (#37), a marketplace of paid tools (#36), a computer-use agent and why only its boundary transfers (#34), a harness that decides less (#21), determinism over agent judgment (#5), a decision model for intent (#7), a photo that becomes a 3D object (#22), measuring where the model's task boundary is (#38), the software factory (#32), the three questions before a skill is automated (#44).
+- Delivery: the first full APK release (#16), a page as the assistant's richer face (#2), the browser check before the push (#40), measuring what the web page runs (#41), the null-stream arm its test passes over (#49).
+
 ---
 
 Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
