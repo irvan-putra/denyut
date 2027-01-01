@@ -868,6 +868,24 @@
    "lines_total": 1270,
    "commit": "f761652332f697178fa858efb62a4c5656f06488",
    "tree": "4f3b5cb921f4618bdb1b0d65aeafac28f7d5e7d6"
+  },
+  {
+   "run_id": "53152733319-device",
+   "run_at": "2027-01-01T15:25:12Z",
+   "statements": 100.0,
+   "statements_covered": 3238,
+   "statements_total": 3238,
+   "branches": 100.0,
+   "branches_covered": 316,
+   "branches_total": 316,
+   "functions": 100.0,
+   "functions_covered": 137,
+   "functions_total": 137,
+   "lines": 100.0,
+   "lines_covered": 758,
+   "lines_total": 758,
+   "commit": "fd7db191b4713808cbe5c29db0c35f37c22838ad",
+   "tree": "65d82aa907b86ba4b3cbd8450de8358a50839dd0"
   }
  ]
 }
